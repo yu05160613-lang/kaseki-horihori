@@ -9,7 +9,7 @@ const bg = i => { const s = bgs(i); app.bg = i; document.body.style.background =
 function dialog(html, btns) { return new Promise(r => { modal.innerHTML = `<div class="box">${html}<div class="row">${btns.map((b, i) => `<button class="${i ? 'sub' : 'main'}" data-i="${i}">${b}</button>`).join('')}</div></div>`; modal.className = 'show'; modal.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { sound.tap(); modal.className = ''; r(+b.dataset.i); }); }); }
 const me = () => S.me?.n || '見習い';
 // ミミの表情。会話の行に3つ目の値('angry'など)を書くと指定でき、なければ言葉から選ぶ
-const mood = { mimi: 'smile' };
+const mood = { mimi: 'normal' };
 const guess = t => /ちがうよ|止めてるんだ/.test(t) ? 'angry' : /弱い|止まりかけ|さむい|消えちゃう|こわがって|熱い|じめじめ/.test(t) ? 'trouble' : /あれ|え、|こわれる…|何か、/.test(t) ? 'surprise' : /気になる|伝えなきゃ|杭の気配|にごった音|しずめよう|なかった/.test(t) ? 'serious' : /聞こえるの|見えるよ|近づいて/.test(t) ? 'normal' : 'smile';
 async function talk(key, extra) { // 会話ウィンドウ
   const L = extra || T.STORY[key]; if (!L) return; if (drag) up({ pointerId: drag.id });
@@ -194,7 +194,7 @@ const item = (id, x, y, z, a, k, o = {}) => { const s = D.get(id), A = actors[id
 function follow(now) { // 先頭の恐竜がついてくる
   if (now || !F.pet) { F.pet = { x: F.x-Math.sin(F.a)*1.1+.5, z: F.z-Math.cos(F.a)*1.1, a: F.a, w: 0 }; return; } }
 function pet(dt) { const p = F.pet, dx = F.x-p.x, dz = F.z-p.z, l = Math.hypot(dx, dz), v = l > 1.15 ? Math.min(4.6, (l-1.15)*5) : 0; p.w += ((v > .3 ? 1 : 0)-p.w)*Math.min(1, dt*8); if (v) { p.x += dx/l*v*dt; p.z += dz/l*v*dt; let d = Math.atan2(dx, dz)-p.a; d = Math.atan2(Math.sin(d), Math.cos(d)); p.a += d*Math.min(1, dt*7); } for (const q of F.sc.solid) { const X = p.x-q[0], Z = p.z-q[1], m = Math.hypot(X, Z), r = q[2]+.3; if (m < r && m) { p.x = q[0]+X/m*r; p.z = q[1]+Z/m*r; } } }
-const pals = {}; let heroPal; const human = (k, x, z, a, o = {}) => { /* ミミは1枚の絵から起こしているので、真横や背中を向けきらない */ if (k === 'mimi') return { ...mimi(mood.mimi, time), pal: heroPal ||= palette(Array(10).fill('#4a2f2a')), time, outline: .0026, shadow: true, m: M.trs(x, 0, z, Math.sin(a)*.8, 1.10), ...o };
+const pals = {}; let heroPal; const human = (k, x, z, a, o = {}) => { if (k === 'mimi') return { ...mimi(mood.mimi, time), pal: heroPal ||= palette(Array(10).fill('#4a2f2a')), time, outline: .0026, shadow: true, m: M.trs(x, 0, z, a, 1.10), ...o };
   if (k === 'me') return { ...heroModel(S.me?.c || 0), pal: heroPal ||= palette(Array(10).fill('#4a2f2a')), time, outline: .0030, shadow: true, m: M.trs(x, 0, z, a, 1.10, o.pitch || 0), ...o }; const d = T.PEOPLE[k], mine = k === 'me', c = mine ? T.LOOKS[S.me?.c || 0] : d.c, h = mine ? T.HAIRS[S.me?.h || 0][0] : d.hair, id = k+c[2]; return { mesh: person(k+h, { ...d, hair: h, fringe: mine ? [0, 1, 1, 2][S.me?.h || 0] : d.fringe }), pal: pals[id] ||= personPal(c), face: [d.tall || 1, ...d.face], iris: hex(c[7]), time, outline: .0034, shadow: true, m: M.trs(x, 0, z, a, 1.10, o.pitch || 0), ...o }; };
 function stepField(dt) {
   let dx = 0, dz = 0; if (drag && !modal.className) { dx = drag.cx-drag.x; dz = drag.cy-drag.y; const l = Math.hypot(dx, dz), m = Math.min(1, l/55); const i = $('#stick i'); if (i && l) i.style.transform = `translate(${dx/l*m*34}px,${dz/l*m*34}px)`; if (l < 8) dx = dz = 0; else { dx = dx/l*m; dz = dz/l*m; } }

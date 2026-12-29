@@ -22,7 +22,16 @@ varying vec3 v_a, v_b, v_c, v_n, v_o, v_w; varying vec2 v_d;
 void main(){
   vec3 p = a_p; float t = u_an.x, w = u_an.y, hip = u_an.z;
   if (u_gr < .5) {
-    if (u_an.w > 3.5) { // ミミの立ち姿: お腹→胸→肩→頭→手・髪の順に少しずつ遅れる呼吸(吸うのはゆっくり)+左右の重心移動
+    if (u_an.w > 4.5) { // 新しいミミ: 部品番号(a_d.xの整数部)ごとに動かす。0胴 1左腕 2右腕 3頭 4しっぽ髪 5左脚 6右脚 8顔
+      float id = floor(a_d.x), k = t*1.9, sw = t*.95, y = p.y, b = BR(k-.35), sg = sign(p.x), lift = .0075*BR(k-.6);
+      bool arm = id > .5 && id < 2.5, hd = (id > 2.5 && id < 4.5) || id > 7.5, lg = id > 4.5 && id < 6.5;
+      if (lg) { float ph = t*9.+(p.x>0.?3.1416:0.), leg = 1.-smoothstep(hip*.4,hip,y); p.z += sin(ph)*w*.09*leg; p.y += max(0.,cos(ph))*w*.045*leg; } // 主人公と同じ歩きの式
+      else if (arm) { float dn = clamp((.585-y)/.28,0.,1.); p.y += lift; p.x += sg*(.0022*b + .004*dn*BR(k-1.1)); p.z += dn*(.007*BR(k-1.2) - sin(t*9.+(p.x>0.?3.1416:0.))*w*.10); }
+      else if (hd) { p.y += lift + .0032*BR(k-1.); float r = .026*sin(sw-.7) + .010*BR(k-1.); vec2 q = p.xy-vec2(0.,.605); p.xy += vec2(q.y*r,-q.x*r);
+        if (id > 3.5 && id < 4.5) { float f = smoothstep(.06,.19,abs(q.x)); p.y += .012*BR(k-1.8)*f; p.x += .007*sin(sw-1.5)*f; p.z += .006*sin(sw-1.8)*f; } }
+      else { float ch = smoothstep(.44,.52,y)*(1.-smoothstep(.57,.60,y)); p.x += p.x*ch*.026*b; p.z += p.z*(ch*.05*b + smoothstep(.40,.46,y)*(1.-smoothstep(.48,.54,y))*.03*BR(k)); p.y += lift*smoothstep(.47,.58,y); }
+      p.x += .012*sin(sw)*smoothstep(.02,.42,y) - .005*sin(sw)*smoothstep(.50,.72,y); p.y += abs(sin(t*9.))*w*.012;
+    } else if (u_an.w > 3.5) { // ミミの立ち姿: お腹→胸→肩→頭→手・髪の順に少しずつ遅れる呼吸(吸うのはゆっくり)+左右の重心移動
       float k = t*1.9, sw = t*.95, ax = abs(p.x), sg = sign(p.x), y = p.y;
       float ar = smoothstep(.075,.10,ax)*(1.-smoothstep(.56,.60,y)), head = smoothstep(.555,.595,y), tail = smoothstep(.12,.23,ax)*head;
       float ch = smoothstep(.36,.46,y)*(1.-smoothstep(.52,.58,y))*(1.-ar), b = BR(k-.35);
@@ -48,7 +57,7 @@ void main(){
   p += a_n*u_ol;
   vec4 wp = u_m*vec4(p,1.);
   if (u_sh > .5) { wp.x -= wp.y*.45; wp.z -= wp.y*.3; wp.y = .006; }
-  gl_Position = u_vp*wp; v_w = wp.xyz; v_o = a_p; v_n = mat3(u_m)*a_n; v_d = a_d; if (u_tex > 1.5 && a_d.y > 0.72949) v_d += u_fo; // 表情: 顔の絵だけを差しかえる
+  gl_Position = u_vp*wp; v_w = wp.xyz; v_o = a_p; v_n = mat3(u_m)*a_n; v_d = a_d; if (u_tex > 2.5) { v_d.x = fract(a_d.x); if (a_d.x > 7.5) v_d += u_fo; } else if (u_tex > 1.5 && a_d.y > 0.72949) v_d += u_fo; // 表情: 顔の絵だけを差しかえる
  
   int k = int(a_d.x+.5);
   if (k==0) { v_a=u_pal[0]; v_b=u_pal[1]; v_c=u_pal[2]; }
@@ -113,7 +122,9 @@ void main(){
       c = mix(c,v_b*vec3(.86,.68,.66),smoothstep(1.,.5,length((q-vec2(.012,-.375))/vec2(.030,.022))));
     }
   } else if (u_face.x>0. && k>9.5 && k<10.5) { float g = v_o.y/u_face.x-.745+.012*sin(atan(v_o.x,v_o.z)*9.); c += v_b*.45*smoothstep(.012,.004,abs(g))*smoothstep(.1,.5,d)*step(abs(v_o.x),.124); }
-  if (u_tex>1.5) c = texture2D(u_tx,v_d).rgb*mix(vec3(.84,.76,.80),vec3(1.01),smoothstep(-.42,-.22,d)); // ミミ
+  if (u_tex>3.5) c = texture2D(u_tx,v_d).rgb; // 陰影なし(確認用)
+  else if (u_tex>2.5) c = texture2D(u_tx,v_d).rgb*mix(vec3(.90,.84,.88),vec3(1.),smoothstep(-.40,-.24,d));
+  else if (u_tex>1.5) c = texture2D(u_tx,v_d).rgb*mix(vec3(.84,.76,.80),vec3(1.01),smoothstep(-.42,-.22,d)); // ミミ
   else if (u_tex>.5) { c = texture2D(u_tx,v_d).rgb; c *= mix(mix(vec3(.80,.74,.82),vec3(.95,.92,.93),smoothstep(.560,.580,v_o.y)),vec3(1.02),smoothstep(-.16,.02,d)); if (v_o.y>.566 && v_o.z>.022) { c = texture2D(u_tx,v_d).rgb*1.01;
       if (v_d.y>.60 && fract(u_an.x*.27)>.965) { vec2 q = vec2(v_d.x*2048./.82+111.,(v_d.y*2048.-1260.)/.82+4.); float s = q.x<510.?448.:569.; vec2 e = (q-vec2(s,322.))/vec2(43.,39.); bool hair = c.r>.33 && c.r<.76 && c.g<c.r*.60; // 目を閉じる
         if (dot(e,e)<1. && !hair) { c = vec3(1.,.80,.63); float y = 331.-10.*e.x*e.x; if (abs(q.y-y)<3.6 && abs(e.x)<.86) c = vec3(.13,.07,.09); } } } } // 作者の絵を貼ったモデル

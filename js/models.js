@@ -274,19 +274,19 @@ let heroM = null, heroImg = null, mimiM = null, mimiT = null; const heroT = {};
 async function artModel(name, o) { // 絵を貼ったモデル: 位置・絵の座標・向き
   const [r, img] = await Promise.all([fetch(`models/${name}.dat`), new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ng(new Error('人物の絵を読み込めませんでした')); i.src = `tex/${name}.jpg`; })]); if (!r.ok) throw new Error('人物のモデルを読み込めませんでした');
   const dv = new DataView(await r.arrayBuffer()), n = dv.byteLength/16, d = new Float32Array(n*8);
-  for (let i = 0; i < n; i++) { const o = i*16; for (let e = 0; e < 3; e++) { d[i*8+e] = dv.getUint16(o+e*2, true)/65535*2-1; d[i*8+3+e] = dv.getInt8(o+10+e)/127; } d[i*8+6] = dv.getUint16(o+6, true)/65535; d[i*8+7] = dv.getUint16(o+8, true)/65535; }
+  for (let i = 0; i < n; i++) { const o = i*16; for (let e = 0; e < 3; e++) { d[i*8+e] = dv.getUint16(o+e*2, true)/65535*2-1; d[i*8+3+e] = dv.getInt8(o+10+e)/127; } d[i*8+6] = dv.getUint16(o+6, true)/65535*.99999 + dv.getUint8(o+13); // 小数部=絵の座標、整数部=部品番号
+    d[i*8+7] = dv.getUint16(o+8, true)/65535; }
   return [{ data: d, n, ...o }, img];
 }
 export async function loadHero() { [heroM, heroImg] = await artModel('hero', { hip: .25, quad: 3 }); await loadMimi(); }
 // ミミ: 作者のイラストを部品ごとに切り出して立体にしたもの。顔の絵を差しかえて表情を変える
-export async function loadMimi() { const [m, img] = await artModel('mimi', { hip: .30, quad: 4 }); mimiM = m; mimiT = { img, kind: 2 }; }
-export async function loadMimiPose() { const [mesh, img] = await artModel('mimi-pose', { hip: 0, quad: 0 }); return { mesh, tex: { img, kind: 2 } }; } // 決めポーズ(動かない)
+export async function loadMimi() { const [m, img] = await artModel('mimi', { hip: .37, quad: 5 }); mimiM = m; mimiT = { img, kind: 3 }; }
+export async function loadMimiOld() { const [mesh, img] = await artModel('mimi-old', { hip: .30, quad: 4 }); return { mesh, tex: { img, kind: 2 } }; } // 比較用: 1つ前のモデル
 export const EXPR_NAME = { normal: '通常', smile: '笑顔', angry: '怒り', surprise: '驚き', trouble: '困り顔', serious: '真剣' };
-const FACES = ['normal', 'smile', 'angry', 'surprise', 'trouble', 'serious'], TILE = 276/2048;
-export function mimi(ex = 'smile', time = 0) {
-  let k = Math.max(0, FACES.indexOf(ex)); if (Math.sin(time*1.15+1) > .986) k = [7, 6, 8, 9, 10, 11][k]; // まばたき
-  return { mesh: mimiM, tex: mimiT, fo: [(k%7-1)*TILE, Math.floor(k/7)*TILE] };
-}
+const FACES = ['normal', 'smile', 'angry', 'surprise', 'trouble', 'serious'];
+const shut = t => Math.sin(t*1.15+1) > .986; // まばたき
+export function mimi(ex = 'normal', time = 0) { const k = Math.max(0, FACES.indexOf(ex)); return { mesh: mimiM, tex: mimiT, fo: [k*218/2048, shut(time) ? 304/2048 : 0] }; }
+export function mimiOld(old, ex = 'smile', time = 0) { let k = Math.max(0, FACES.indexOf(ex)); if (shut(time)) k = [7, 6, 8, 9, 10, 11][k]; return { ...old, fo: [(k%7-1)*276/2048, Math.floor(k/7)*276/2048] }; }
 export const HERO_COLORS = [null, [52, 158, 138], [196, 52, 78], [122, 92, 190]]; // null=設定画どおり
 export function hero(k = 0) {
   if (!heroT[k]) { const c = document.createElement('canvas'); c.width = c.height = 2048; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(heroImg, 0, 0);
