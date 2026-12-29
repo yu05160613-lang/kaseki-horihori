@@ -111,7 +111,7 @@ add({ n: 'スピノ', plan: 'spino', type: 'W', rare: 3, mark: 1, mul: 1.06, kin
 const cnt = { F: 0, G: 0, W: 0 };
 for (const l of LIST) { const [n, plan, type, r, s] = l.split('|'), o = po(s); add({ n, plan, type, rare: +r, o, mark: o.mark, mul: .92+r*.05, c: pal(type, cnt[type]++), kind: 'n' }); }
 // 作者オリジナルのモデルを使う恐竜: 名前 → [モデル, 模様, 色]
-const MINE = { トリケラ: ['tricera', 2, ['#f3e2b8','#b87438','#3d5a45','#f6dfa0','#2f9a94','#24405e','#ffc93c','#3b3f4c','#f0e2bf','#7bf1c0']] };
+const MINE = { トリケラ: ['tricera', 2, ['#f3e2b8','#b87438','#3d5a45','#f6dfa0','#2f9a94','#24405e','#ffc93c','#3b3f4c','#f0e2bf','#7bf1c0']], ステゴ: ['stego', 1, ['#ece4c0','#7f9446','#3f4a3a','#5b2f45','#d8596a','#f6cf8a','#ffb52e','#4a3b3a','#f0e2bf','#b6f27a']] };
 for (const d of DINOS) if (MINE[d.n]) [d.raw, d.mark, d.c] = MINE[d.n];
 export const byName = n => DINOS.find(d => d.n === n);
 
