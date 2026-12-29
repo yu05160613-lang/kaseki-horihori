@@ -32,7 +32,7 @@ class Builder {
     this.grid(R, k);
   }
   cone(b, t, r, k = 6, seg = 8, bend = 0) { const p = []; for (let i = 0; i <= 4; i++) { const f = i/4; p.push([b[0]+(t[0]-b[0])*f, b[1]+(t[1]-b[1])*f+bend*Math.sin(f*Math.PI), b[2]+(t[2]-b[2])*f, r*(1-f)+.001]); } this.tube(p, k, seg, 1); }
-  ball(c, r, k, tone) { const G = []; for (let i = 0; i <= 8; i++) { const a = i/8*Math.PI; G.push(Array.from({ length: 13 }, (_, j) => { const b = (j%12)/12*2*Math.PI, d = [Math.sin(a)*Math.cos(b), Math.cos(a), -Math.sin(a)*Math.sin(b)], p = [c[0]+d[0]*r[0], c[1]+d[1]*r[1], c[2]+d[2]*r[2]]; if (tone) p.push(tone(d)); return p; })); } this.grid(G, k); }
+  ball(c, r, k, tone) { const G = []; for (let i = 0; i <= 8; i++) { const a = i/8*Math.PI; G.push(Array.from({ length: 13 }, (_, j) => { const b = (j%12)/12*2*Math.PI, d = [Math.sin(a)*Math.cos(b), Math.cos(a), Math.sin(a)*Math.sin(b)], p = [c[0]+d[0]*r[0], c[1]+d[1]*r[1], c[2]+d[2]*r[2]]; if (tone) p.push(tone(d)); return p; })); } this.grid(G, k); }
   // 平たい板: 輪郭(z,y)を厚みw、x位置で
   plate(o, x, w, k, tone) {
     const n = o.length, cz = o.reduce((s, p) => s+p[0], 0)/n, cy = o.reduce((s, p) => s+p[1], 0)/n, G = [];
@@ -216,7 +216,7 @@ export function person(key, o) {
   const b = new Builder(), w = o.wide || 1, lock = (pts, k = 10) => { b.ref = [0, 0, 1]; b.tube(pts, k, 8, 4); b.ref = null; };
   if (o.tunic) mimiHead(b); else {
   // 頭: あごに向かって細くなる輪郭
-  { const G = []; for (let i = 0; i <= 18; i++) { const a = i/18*Math.PI, y = Math.cos(a), r = Math.sin(a), j = y < 0 ? 1-.30*Math.pow(-y, 1.6) : 1; G.push(Array.from({ length: 29 }, (_, n) => { const t = (n%28)/28*2*Math.PI, x = Math.cos(t), z = -Math.sin(t); return [x*r*.098*j, .615+y*.105, z*r*(z > 0 ? .094 : .098)*(y < 0 ? 1-.16*y*y : 1)+(y < 0 ? .010*y*y : 0)]; })); } b.grid(G, 9); }
+  { const G = []; for (let i = 0; i <= 18; i++) { const a = i/18*Math.PI, y = Math.cos(a), r = Math.sin(a), j = y < 0 ? 1-.30*Math.pow(-y, 1.6) : 1; G.push(Array.from({ length: 29 }, (_, n) => { const t = (n%28)/28*2*Math.PI, x = Math.cos(t), z = Math.sin(t); return [x*r*.098*j, .615+y*.105, z*r*(z > 0 ? .094 : .098)*(y < 0 ? 1-.16*y*y : 1)+(y < 0 ? .010*y*y : 0)]; })); } b.grid(G, 9); }
   b.both(s => b.ball([s*.098, .600, -.004], [.013, .024, .017], 9)); b.tube([[0, .475, -.008, .030], [0, .535, -.004, .030]], 9, 10, 1);
   // 髪
   const hood = o.hat === 'hood', hs = o.hair || 'short';
@@ -237,7 +237,7 @@ export function person(key, o) {
   // かぶりもの
   if (o.hat === 'lamp') { const R = []; for (const [y, e] of [[.668, .002], [.672, .007], [.690, .007], [.694, .002]]) R.push(Array.from({ length: 29 }, (_, n) => { const t = (n%28)/28*2*Math.PI, q = Math.sqrt(1-Math.pow((y-.650)/.092, 2)); return [Math.cos(t)*(.112*q+e), y, -Math.sin(t)*(.110*q+e)-.012]; })); b.grid(R, 15); b.flat = 1; b.tube([[.030, .688, .084, .026], [.030, .690, .112, .028]], 6, 16, 1); b.tube([[.030, .690, .110, .021], [.030, .690, .115, .021]], 13, 16, 1); b.flat = 0; }
   if (o.hat === 'cap') { b.ball([0, .698, -.012], [.126, .076, .124], 15); { const G = []; for (const [q, y] of [[0, .700], [.75, .702], [1, .694], [.75, .688], [0, .686]]) G.push(Array.from({ length: 25 }, (_, n) => { const t = (n%24)/24*2*Math.PI; return [Math.cos(t)*.098*q, y-.012*Math.pow(Math.cos(t)*q, 2), .110-Math.sin(t)*.074*q]; })); b.grid(G, 15); } b.ball([0, .774, -.012], [.013, .009, .013], 6); }
-  if (o.hat === 'straw') { const R = [[.0, .755], [.055, .752], [.086, .728], [.096, .690], [.150, .682], [.196, .668], [.150, .674], [.09, .680]].map(([r, y]) => Array.from({ length: 25 }, (_, n) => { const t = (n%24)/24*2*Math.PI; return [Math.cos(t)*r, y+(r > .14 ? .012*Math.cos(t*2) : 0), -Math.sin(t)*r-.012]; })); b.grid(R, 15); b.tube([[0, .690, -.012, .100], [0, .708, -.012, .096]], 6, 20, 1); }
+  if (o.hat === 'straw') { const R = [[.0, .755], [.055, .752], [.086, .728], [.096, .690], [.150, .682], [.196, .668], [.150, .674], [.09, .680]].map(([r, y]) => Array.from({ length: 25 }, (_, n) => { const t = (n%24)/24*2*Math.PI; return [Math.cos(t)*r, y+(r > .14 ? .012*Math.cos(t*2) : 0), Math.sin(t)*r-.012]; })); b.grid(R, 15); b.tube([[0, .690, -.012, .100], [0, .708, -.012, .096]], 6, 20, 1); }
   if (o.hat === 'turban') { b.ball([0, .694, -.014], [.120, .062, .112], 15); for (const y of [.672, .694, .716]) lock([[-.112, y, .02, .010, .012], [-.05, y+.012, .098, .014, .012], [.05, y+.016, .098, .014, .012], [.112, y, .02, .010, .012]], 15); b.ball([0, .700, .100], [.015, .020, .010], 13); }
   if (o.hat === 'crown') { b.tube([[0, .672, -.012, .113], [0, .700, -.012, .108]], 15, 22, 1); b.both(s => lock([[s*.06, .69, .06, .012, .012], [s*.12, .74, .04, .011, .011], [s*.15, .81, .02, .002, .002]], 6)); }
   if (hood) { const G = []; for (let i = 0; i <= 12; i++) { const a = i/12*Math.PI; G.push(Array.from({ length: 21 }, (_, n) => { const t = -.62+n/20*(Math.PI+1.24); return [Math.cos(t)*Math.sin(a)*.122, .622+Math.cos(a)*.128+(i < 2 ? .010 : 0), -Math.sin(t)*Math.sin(a)*.120-.006]; })); } b.grid(G, 15); b.grid(G.map(r => r.map(p => [p[0]*.96, .622+(p[1]-.622)*.96, p[2]*.96]).reverse()), 14); lock([[-.07, .715, .062, .020, .012], [-.03, .680, .092, .016, .010], [.018, .640, .100, .002, .002]]); lock([[.05, .715, .072, .020, .012], [.060, .680, .080, .014, .010], [.074, .635, .072, .002, .002]]); }
@@ -273,14 +273,14 @@ export function person(key, o) {
 function ammonite(b, x, y, z, r) { b.ball([x, y, z], [r, r, r*.5], 7); const P = []; for (let i = 0; i <= 30; i++) { const a = i/30*Math.PI*4.4, q = r*(.90-.80*i/30); P.push([x+Math.cos(a)*q, y+Math.sin(a)*q, z+r*(.28+.26*i/30), r*(.075-.035*i/30)]); } b.ref = [0, 0, 1]; b.tube(P, 14, 6, 1); for (let i = 0; i < 16; i++) { const a = i/16*6.283; b.tube([[x+Math.cos(a)*r*.55, y+Math.sin(a)*r*.55, z+r*.40, r*.07], [x+Math.cos(a)*r*.88, y+Math.sin(a)*r*.88, z+r*.24, r*.11], [x+Math.cos(a)*r*1.0, y+Math.sin(a)*r*1.0, z, r*.12]], 7, 7, 2); } b.ref = null; }
 // ミミの頭: 丸い後頭部、ほおから細いあごへ。髪は頭の丸みにそわせて束を流す
 function mimiHead(b) {
-  const P = [[.7205, .002, .000, -.004], [.716, .034, .032, -.040], [.702, .062, .058, -.068], [.680, .083, .078, -.088], [.652, .096, .090, -.099], [.622, .1005, .0945, -.102], [.596, .0985, .0945, -.096], [.576, .0915, .0930, -.084], [.558, .0790, .0905, -.066], [.542, .0620, .0870, -.044], [.528, .0435, .0830, -.020], [.517, .0265, .0785, .006], [.510, .0130, .0735, .030], [.5075, .001, .065, .056]];
+  const P = [[.7205, .002, .000, -.004], [.716, .034, .032, -.040], [.702, .062, .058, -.068], [.680, .083, .078, -.088], [.652, .096, .090, -.099], [.622, .1010, .0945, -.102], [.598, .1005, .0945, -.098], [.576, .0965, .0940, -.090], [.556, .0875, .0925, -.076], [.539, .0725, .0900, -.056], [.525, .0520, .0865, -.034], [.514, .0310, .0830, -.012], [.507, .0150, .0785, .014], [.5045, .001, .067, .052]];
   const cr = (i, t, e) => { const g = k => P[Math.max(0, Math.min(P.length-1, k))][e], [a, c, d, f] = [g(i-1), g(i), g(i+1), g(i+2)]; return .5*(2*c+(d-a)*t+(2*a-5*c+4*d-f)*t*t+(3*c-a-3*d+f)*t*t*t); }, G = [];
-  for (let i = 0; i < P.length-1; i++) for (let k = 0; k < 3; k++) { const t = k/3, y = cr(i, t, 0), x = Math.max(.001, cr(i, t, 1)), f = cr(i, t, 2), q = cr(i, t, 3); G.push(Array.from({ length: 41 }, (_, n) => { const a = (n%40)/40*2*Math.PI; return [Math.cos(a)*x, y, (f+q)/2-Math.sin(a)*(f-q)/2]; })); }
+  for (let i = 0; i < P.length-1; i++) for (let k = 0; k < 3; k++) { const t = k/3, y = cr(i, t, 0), x = Math.max(.001, cr(i, t, 1)), f = cr(i, t, 2), q = cr(i, t, 3); G.push(Array.from({ length: 41 }, (_, n) => { const a = (n%40)/40*2*Math.PI; const z = (f+q)/2+Math.sin(a)*(f-q)/2, j = Math.max(0, Math.min(1, (.572-y)/.062)); return [Math.cos(a)*x, y+j*j*(3-2*j)*Math.max(0, .070-z)*.30, z]; })); }
   b.grid(G, 9);
-  b.both(s => { b.ball([s*.104, .598, -.012], [.011, .024, .017], 9); b.ball([s*.110, .598, -.009], [.004, .013, .008], 7); }); b.tube([[0, .470, -.010, .027], [0, .530, -.004, .026]], 9, 14, 1);
+  b.both(s => { b.ball([s*.104, .598, -.012], [.011, .024, .017], 9); b.ball([s*.110, .598, -.009], [.004, .013, .008], 7); }); b.tube([[0, .470, -.008, .022], [0, .550, -.008, .020]], 9, 14, 1);
   // 頭の丸み。az=正面からの角度(右が+)、y=高さ、out=浮かせ具合
   const O = [0, .626, -.006], A = [.1155, .1190, .1135], dir = (az, ph) => [Math.sin(az)*Math.sin(ph), Math.cos(ph), Math.cos(az)*Math.sin(ph)], on = (az, ph, k = 1) => dir(az, ph).map((v, i) => O[i]+v*A[i]*k), phi = y => Math.acos(Math.max(-1, Math.min(1, (y-O[1])/A[1]))), D = Math.PI/180;
-  { const H = [], N = 20; for (let i = 0; i <= N+1; i++) H.push(Array.from({ length: 57 }, (_, n) => { const az = Math.PI/2+(n%56)/56*2*Math.PI, f = Math.cos(az), m = f > 0 ? 1.80+(1.16-1.80)*Math.pow(f, .55) : 1.80+.62*Math.pow(-f, .8), u = Math.min(i, N)/N; return on(az, .001+u*m, i > N ? .90 : 1); })); b.grid(H, 10); }
+  { const H = [], N = 20; for (let i = 0; i <= N+1; i++) H.push(Array.from({ length: 57 }, (_, n) => { const az = Math.PI/2-(n%56)/56*2*Math.PI, f = Math.cos(az), m = f > 0 ? 1.80+(1.16-1.80)*Math.pow(f, .55) : 1.80+.34*Math.pow(-f, .8), u = Math.min(i, N)/N; return on(az, .001+u*m, i > N ? .90 : 1); })); b.grid(H, 10); }
   // 頭にそう髪の束: 根もとから毛先へ
   const strand = (a0, y0, a1, y1, w, lift = .012, bend = 0, k = 10) => { const p0 = phi(y0), p1 = phi(y1), pts = []; for (let i = 0; i <= 5; i++) { const t = i/5, az = (a0+(a1-a0)*Math.pow(t, 1.25)+bend*Math.sin(t*Math.PI))*D, r = 1.0+lift*Math.sin(t*2.6)/.115+t*t*.02; pts.push([...on(az, p0+(p1-p0)*t, r), Math.max(.0018, w*[.55, .92, 1, .86, .52, .0][i]), Math.max(.0018, .0125*[.5, .9, 1, .9, .6, 0][i])]); } b.ref = dir((a0+a1)/2*D, (p0+p1)/2+.15); b.tube(pts, k, 10, 4); b.ref = null; };
   // 前髪: 真ん中の長い束と、左右に流れる束
@@ -289,7 +289,7 @@ function mimiHead(b) {
   const free = (pts, n, k = 10) => { b.ref = n; b.tube(pts, k, 10, 5); b.ref = null; };
   b.both(s => { free([[s*.092, .690, .036, .012, .012], [s*.112, .640, .044, .020, .014], [s*.118, .585, .050, .019, .013], [s*.112, .530, .056, .013, .010], [s*.094, .484, .062, .0018, .0018]], [s*.8, 0, .6]); free([[s*.104, .660, .010, .012, .012], [s*.119, .610, .012, .017, .013], [s*.120, .560, .014, .012, .010], [s*.128, .522, .016, .0018, .0018]], [s, 0, .1]); });
   // 後ろ: 分け目から結び目へ引き上げた流れと、えり足
-  b.both(s => { for (const [a, y] of [[172, .560], [150, .548], [126, .565]]) strand(s*a, y, s*(100+(a-126)*.12), .708, .030, .006); for (const [a, e, y] of [[178, 174, .505], [156, 152, .500], [134, 130, .512]]) strand(s*a, .575, s*e, y, .020, .004); });
+  b.both(s => { for (const [a, y] of [[172, .578], [150, .574], [126, .584]]) strand(s*a, y, s*(100+(a-126)*.12), .708, .030, .006); for (const [a, e, y] of [[176, 170, .546], [158, 150, .552]]) strand(s*a, .600, s*e, y, .013, .004); });
   // ツインテール: 結び目から丸くふくらみ、毛先は外へはねる
   b.both(s => {  b.ball([s*.096, .722, -.023], [.021, .031, .031], 11); b.ball([s*.103, .726, -.023], [.014, .028, .028], 11);
     const z = [0, 0, 1];
@@ -298,8 +298,10 @@ function mimiHead(b) {
     free([[s*.186, .756, -.030, .024, .026], [s*.226, .738, -.028, .022, .020], [s*.254, .716, -.024, .012, .011], [s*.283, .737, -.020, .0018, .0018]], z);
     free([[s*.158, .728, -.012, .032, .028], [s*.172, .674, -.006, .029, .022], [s*.170, .624, .000, .019, .015], [s*.153, .584, .004, .0018, .0018]], z);
     free([[s*.170, .730, -.046, .032, .028], [s*.192, .668, -.054, .028, .022], [s*.190, .612, -.054, .015, .012], [s*.206, .572, -.052, .0018, .0018]], z); });
-  // 牙の髪どめ
-  { const c = on(31*D, phi(.690), 1.235), n = dir(33*D, phi(.688)), q = [Math.cos(33*D), 0, -Math.sin(33*D)], up = [n[1]*q[2]-n[2]*q[1], n[2]*q[0]-n[0]*q[2], n[0]*q[1]-n[1]*q[0]].map(v => -v); for (const [x, y, w] of [[-.036, .012, .0135], [.034, .018, .0135], [.004, -.046, .0165]]) { const e = c.map((v, i) => v+q[i]*x+(i === 1 ? y : -n[i]*y*.55)-n[i]*Math.abs(x)*.35); b.cone(c, e, w, 6, 9); } b.ball(c, [.016, .014, .013], 6); }
+  // 牙の髪どめ: 歯の根もと(横)と、とがった先(下)
+  { const az = 31*D, ph = phi(.692), n = dir(az, ph), q = [Math.cos(az), 0, -Math.sin(az)], u = [n[1]*q[2]-n[2]*q[1], n[2]*q[0]-n[0]*q[2], n[0]*q[1]-n[1]*q[0]], c = on(az, ph, 1.175), at = (x, y, h = 0) => c.map((v, i) => v+q[i]*x+u[i]*y+n[i]*h);
+    b.ref = n; b.tube([[...at(-.034, .002, -.004), .003, .003], [...at(-.022, .008), .010, .009], [...at(0, .003, .003), .012, .011], [...at(.022, .011), .010, .009], [...at(.035, .008, -.004), .003, .003]], 6, 12, 5); b.ref = null;
+    const T = [[0, .004, .002, .0165], [.001, -.012, .002, .0130], [.003, -.028, -.001, .0080], [.007, -.044, -.006, .0016]]; b.ref = n; b.tube(T.map(([x, y, h, w]) => [...at(x, y, h), w, w*.72]), 6, 12, 5); b.ref = null; }
 }
 function tunicBody(b, lock) {
   b.both(s => { const x = .047;
