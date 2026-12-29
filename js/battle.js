@@ -1,45 +1,54 @@
-// 3対3のターン制バトル。熱をためてわざを出し、タイミングよくタップすると強くなる
+// 3対3の陣形バトル。全員の「熱」を分けあい、前衛・後衛と間合いを変えながら戦う
 import { M } from './gl.js'; import { dinoMesh, palette } from './models.js';
-import { get, skills, stat, adv, TYPES, FX } from './data.js'; import { sound, $, wait } from './fx.js';
-const GLOW = { N: [.45, .3, .7], W: [.2, .4, .6], G: [.2, .45, .2], F: [.6, .25, .1] };
-export function actor(sp) { return { sp, mesh: null, pal: palette(sp.c), glow: sp.glow ? GLOW[sp.type].map(x => x*sp.glow*1.6) : [0, 0, 0] }; }
+import { get, skills, stat, adv, TYPES, FX, RANGE, trait, supText, nSkills } from './data.js'; import { sound, $, wait } from './fx.js';
+const GLOW = { N: [.45, .3, .7], W: [.2, .4, .6], G: [.2, .45, .2], F: [.6, .25, .1] }, CAP = 16;
+export function actor(sp) { return { sp, pal: palette(sp.c), glow: sp.glow ? GLOW[sp.type].map(x => x*sp.glow*1.6) : [0, 0, 0] }; }
 export class Battle {
-  // team: 味方の個体 / foes: 相手の個体 / o: {name, boss}
   constructor(app, root, team, foes, o, end) {
-    Object.assign(this, { app, root, o, end, t: 0, over: false, busy: true, shake: 0 });
-    const mk = (u, foe) => { const s = stat(u), sp = get(u.id); return { u, sp, foe, max: s.hp*(o.boss && foe ? 1.2 : 1), hp: s.hp*(o.boss && foe ? 1.2 : 1), atk: s.atk, def: s.def, sk: skills(sp), a: actor(sp), x: 0, up: 0, fl: 0, al: 1, guard: 0, down: 0 }; };
-    this.side = [team.map(u => mk(u, false)), foes.map(u => mk(u, true))]; this.cur = [0, 0]; this.heat = [4, 3];
-    root.innerHTML = `<div class="bat"><div class="hud foe" id="h1"></div><div class="log" id="blog"></div><div id="ring" class="ring hide"><i></i><b>タップ!</b></div><div id="pops"></div><div class="bot"><div class="hud" id="h0"></div><div class="cmds" id="cmds"></div></div></div>`;
-    this.intro();
+    Object.assign(this, { app, root, o, end, t: 0, over: false, busy: true, shake: 0, sel: null, tgt: null });
+    const mk = (u, foe) => { const s = stat(u), sp = get(u.id), b = o.boss && foe && sp.id === o.boss ? 1.2 : 1; return { u, sp, foe, max: s.hp*b, hp: s.hp*b, atk: s.atk, def: s.def, tr: trait(sp), sk: skills(sp).slice(0, nSkills(u)), a: actor(sp), px: 0, pz: 0, set: false, lx: 0, lz: 0, up: 0, fl: 0, al: 1, guard: 0, down: 0, did: false }; };
+    this.side = [team.map(u => mk(u, false)), foes.map(u => mk(u, true))]; this.form = [1, foes.length > 2 && !o.boss ? 2 : 1]; this.heat = [6, 6];
+    if (o.boss) { const k = this.side[1].findIndex(q => q.sp.id === o.boss); this.side[1].unshift(...this.side[1].splice(k, 1)); }
+    root.innerHTML = `<div class="bat"><div class="chips foe" id="c1"></div><div class="log" id="blog"></div><div id="ring" class="ring hide"><i></i><b>タップ!</b></div><div id="pops"></div><div class="bot"><div class="hbar"><b id="hh"></b><span id="ff"></span></div><div class="chips" id="c0"></div><div class="cmds" id="cmds"></div></div></div>`;
+    this.place(1); this.intro();
   }
-  get me() { return this.side[0][this.cur[0]]; } get en() { return this.side[1][this.cur[1]]; }
-  say(s) { $('#blog', this.root).textContent = s; }
+  live(i) { return this.side[i].filter(q => q.hp > 0); }
+  front(i) { return this.live(i).slice(0, this.form[i]); }
+  back(i) { return this.live(i).slice(this.form[i]); }
+  isFront(q) { return this.front(+q.foe).includes(q); }
+  // 後衛の応援。前衛が2体なら半分ずつ
+  mod(q, k) { if (!this.isFront(q)) return 1; const i = +q.foe, n = this.front(i).length; let m = 1; for (const b of this.back(i)) if (b.tr.sup[0] === 'own' && b.tr.sup[1] === k) m += b.tr.sup[2]/n; for (const b of this.back(1-i)) if (b.tr.sup[0] === 'foe' && b.tr.sup[1] === k) m += b.tr.sup[2]/n; return Math.max(.4, m); }
+  dist(a, b) { return (this.isFront(a) ? 0 : 1)+(this.isFront(b) ? 0 : 1); }
+  rng(a, b) { return [1.25, 1, .7][Math.abs(a.tr.range-this.dist(a, b))]; }
+  rate(a, b) { return adv(a.sp.type, b.sp.type)*this.rng(a, b); }
+  say(s) { const e = $('#blog', this.root); if (e) e.textContent = s; }
+  place(k) { [0, 1].forEach(i => { const L = this.live(i), f = this.front(i), b = this.back(i), d = i ? -1 : 1; L.forEach(q => { const fr = f.includes(q), g = fr ? f : b, n = g.length, j = g.indexOf(q), x = n > 1 ? (j-.5)*1.16 : (!fr ? .55*d : 0), z = (fr ? .62 : 1.62)*d; q.px += (x-q.px)*k; q.pz += (z-q.pz)*k; }); }); }
   hud() {
-    [0, 1].forEach(i => { const c = this.side[i][this.cur[i]], T = TYPES[c.sp.type]; $('#h'+i, this.root).innerHTML = `<div class="hn"><span class="ty" style="background:${T.c}">${T.n}</span><b>${c.sp.n}</b><small>Lv${c.u.lv}</small></div><div class="hp"><i style="width:${Math.max(0, c.hp/c.max*100)}%;${c.hp/c.max < .3 ? 'background:#ef5a4a' : ''}"></i></div><div class="hs"><span>${Math.max(0, Math.ceil(c.hp))} / ${Math.ceil(c.max)}${c.guard ? ' 🛡' : ''}${c.down ? ' ⬇防御' : ''}</span><span class="dots">${this.side[i].map(q => `<i class="${q.hp > 0 ? 'on' : ''}"></i>`).join('')}</span><span class="heat">🔥${this.heat[i]}</span></div>`; });
+    [0, 1].forEach(i => { $('#c'+i, this.root).innerHTML = this.side[i].map((q, k) => { const T = TYPES[q.sp.type], fr = this.isFront(q); return `<button data-k="${k}" class="${q.hp <= 0 ? 'ko' : fr ? 'fr' : ''} ${this.sel === q || this.tgt === q ? 'sel' : ''} ${q.did && !i ? 'did' : ''}"><em style="background:${T.c}">${T.n}</em><b>${q.sp.n}</b><span class="hp"><i style="width:${Math.max(0, q.hp/q.max*100)}%;${q.hp/q.max < .3 ? 'background:#ef5a4a' : ''}"></i></span><small>${q.hp <= 0 ? 'たおれた' : `${fr ? '前衛' : '後衛'} ${Math.ceil(q.hp)}${q.guard ? '🛡' : ''}${q.down ? '⬇' : ''}`}</small></button>`; }).join(''); $('#c'+i, this.root).querySelectorAll('button').forEach(b => b.onclick = () => this.chip(i, this.side[i][+b.dataset.k])); });
+    $('#hh', this.root).textContent = `🔥 熱 ${this.heat[0]}/${CAP}`; $('#ff', this.root).textContent = `相手 🔥${this.heat[1]}`;
   }
-  async intro() { this.hud(); this.say(this.o.boss ? `${this.en.sp.n}があらわれた!` : `${this.o.name}が勝負をしかけてきた!`); sound.roar(); this.shake = this.o.boss ? .5 : .2; await wait(1300); if (this.over) return; this.turn(); }
-  turn() {
-    const c = this.me; this.busy = false; this.say('どうする?'); this.hud(); const e = this.en.sp;
-    const a = x => x > 1.05 ? '<em class="g">相性◎</em>' : x < .95 ? '<em class="b">相性△</em>' : '', box = $('#cmds', this.root);
-    box.innerHTML = c.sk.map((s, i) => `<button data-s="${i}" ${s.c > this.heat[0] ? 'disabled' : ''}><b>${s.n}</b><small>🔥${s.c} 威力${s.p} ${a(adv(c.sp.type, e.type))}${s.e ? '<br>'+FX[s.e] : ''}</small></button>`).join('')+`<button class="sub" data-x="rest"><b>ためる</b><small>熱+3 / 守り</small></button><button class="sub" data-x="swap" ${this.side[0].filter(q => q.hp > 0).length < 2 ? 'disabled' : ''}><b>交代</b><small>仲間を選ぶ</small></button>`;
-    box.querySelectorAll('button').forEach(b => b.onclick = () => { if (this.busy) return; sound.tap(); if (b.dataset.s) this.round(() => this.attack(0, c.sk[+b.dataset.s])); else if (b.dataset.x === 'rest') this.round(() => this.rest(0)); else this.pick(false); });
+  chip(i, q) { if (this.busy || q.hp <= 0) return; sound.tap(); if (i) { this.tgt = q; } else this.sel = q; this.menu(); }
+  async intro() { this.hud(); this.say(this.o.boss ? `${this.side[1][0].sp.n}があらわれた!` : `${this.o.name}が勝負をしかけてきた!`); sound.roar(); this.shake = this.o.boss ? .5 : .2; await wait(1300); if (this.over) return; const sp = i => this.side[i].reduce((s, q) => s+q.tr.spd, 0)/this.side[i].length, first = sp(0) >= sp(1); this.say(first ? 'こちらが先手!' : '相手のほうがすばやい!'); await wait(800); if (this.over) return; first ? this.begin() : this.foe(); }
+  begin() { this.side[0].forEach(q => { q.did = false; q.guard = 0; }); this.sel = this.front(0)[0]; this.tgt = this.front(1)[0]; this.busy = false; this.menu(); }
+  menu() {
+    const F = this.live(1); if (!F.includes(this.tgt)) this.tgt = this.front(1)[0]; if (this.sel.hp <= 0) this.sel = this.front(0)[0]; const c = this.sel, e = this.tgt, r = this.rng(c, e), ad = adv(c.sp.type, e.sp.type); this.hud();
+    this.say(`${c.sp.n} → ${e.sp.n}`); const box = $('#cmds', this.root), n = this.live(0).length;
+    box.innerHTML = `<p class="mt"><span class="${ad > 1.05 ? 'g' : ad < .95 ? 'b' : ''}">相性${ad > 1.05 ? '◎' : ad < .95 ? '△' : '○'}</span> <span class="${r > 1 ? 'g' : r < 1 ? 'b' : ''}">間合い${r > 1 ? '◎' : r < 1 ? '△' : '○'}</span> 得意:${RANGE[c.tr.range]}<br>後衛の応援: ${supText(c.tr.sup)}</p>`+c.sk.map((s, i) => `<button data-s="${i}" ${s.c > this.heat[0] || c.did ? 'disabled' : ''}><b>${s.n}</b><small>🔥${s.c} 威力${s.p}${s.e ? '<br>'+FX[s.e] : ''}</small></button>`).join('')+(c.sk.length < 3 ? `<button disabled><b>???</b><small>部位をそろえると使える</small></button>` : '')+(c.sk.length < 2 ? '<button disabled><b>???</b></button>' : '')+`<button class="sub" data-x="rot" ${n < 2 || this.heat[0] < 1 ? 'disabled' : ''}><b>↻ 回す</b><small>🔥1</small></button><button class="sub" data-x="form" ${n < 3 || this.heat[0] < 1 ? 'disabled' : ''}><b>${this.form[0] === 1 ? '二枚岩へ' : '一本槍へ'}</b><small>🔥1 ${this.form[0] === 1 ? '前衛2' : '前衛1'}</small></button><button class="sub end" data-x="end"><b>番を終える</b><small>熱を残す</small></button>`;
+    box.querySelectorAll('button').forEach(b => b.onclick = async () => {
+      if (this.busy) return; sound.tap(); const x = b.dataset.x; if (x === 'end') return this.foe(); this.busy = true;
+      if (x) { this.heat[0]--; this.shift(0, x); await wait(350); } else { box.innerHTML = ''; c.did = true; await this.attack(c, e, c.sk[+b.dataset.s]); if (this.over || await this.check()) return; }
+      const ready = this.live(0).filter(q => !q.did && q.sk[0].c <= this.heat[0]); if (!ready.length) { await wait(250); return this.over || this.foe(); } if (c.did) this.sel = ready[0]; this.busy = false; this.menu();
+    });
   }
-  pick(force) {
-    const box = $('#cmds', this.root); this.busy = false; this.say(force ? '次の恐竜を選ぼう!' : 'だれに交代する?');
-    box.innerHTML = this.side[0].map((q, i) => `<button data-i="${i}" ${q.hp <= 0 || i === this.cur[0] ? 'disabled' : ''}><b>${q.sp.n}</b><small>${TYPES[q.sp.type].n} HP${Math.max(0, Math.ceil(q.hp))}</small></button>`).join('')+(force ? '' : '<button class="sub" data-b="1"><b>もどる</b></button>');
-    box.querySelectorAll('button').forEach(b => b.onclick = () => { if (this.busy) return; sound.tap(); if (b.dataset.b) return this.turn(); this.cur[0] = +b.dataset.i; const go = async () => { this.say(`いけ、${this.me.sp.n}!`); sound.roar(); this.hud(); await wait(700); }; if (force) { this.busy = true; box.innerHTML = ''; go().then(() => this.over || this.turn()); } else this.round(go); });
-  }
-  async round(act) {
-    this.busy = true; $('#cmds', this.root).innerHTML = ''; await act(); if (this.over) return;
-    if (this.en.hp <= 0) { await this.down(1); if (this.over) return; } else { await wait(350); await this.ai(); if (this.over) return; if (this.me.hp <= 0) { await this.down(0); if (this.over) return; this.heat = this.heat.map(h => Math.min(10, h+3)); this.hud(); return this.pick(true); } }
-    this.heat = this.heat.map(h => Math.min(10, h+3)); this.turn();
-  }
-  async rest(i) { const c = this.side[i][this.cur[i]]; this.heat[i] = Math.min(10, this.heat[i]+3); c.guard = 1; this.say(`${c.sp.n}は熱をためて身がまえた!`); sound.tone(220, .5, 'triangle', .25, 520); this.hud(); await wait(750); }
-  async ai() {
-    const c = this.en, ok = c.sk.filter(s => s.c <= this.heat[1]), others = this.side[1].map((q, i) => i).filter(i => i !== this.cur[1] && this.side[1][i].hp > 0), bad = adv(this.me.sp.type, c.sp.type) > 1.05;
-    if (bad && others.length && Math.random() < .25) { this.cur[1] = others[0]; this.say(`相手は${this.en.sp.n}に交代した!`); sound.roar(); this.hud(); return wait(800); }
-    if (!ok.length || (this.heat[1] < 7 && Math.random() < .22)) return this.rest(1);
-    await this.attack(1, Math.random() < .68 ? ok[ok.length-1] : ok[Math.random()*ok.length|0]);
+  shift(i, x) { if (x === 'form') this.form[i] = 3-this.form[i]; else { const L = this.live(i); L.push(L.shift()); this.side[i] = [...L, ...this.side[i].filter(q => q.hp <= 0)]; } sound.tone(300, .2, 'triangle', .2, 520); this.hud(); }
+  async foe() {
+    this.busy = true; this.sel = this.tgt = null; $('#cmds', this.root).innerHTML = ''; this.side[1].forEach(q => { q.did = false; q.guard = 0; }); this.say('相手の番'); this.hud(); await wait(600);
+    for (let k = 0; k < 3 && !this.over; k++) {
+      const L = this.live(1), T = this.live(0); if (this.heat[1] > 3 && L.length > 1 && L[0].hp/L[0].max < .35 && Math.random() < .5) { this.heat[1]--; this.shift(1, 'rot'); this.say('相手は陣形を回した!'); await wait(700); }
+      let best = null; for (const q of L) if (!q.did) for (const s of q.sk) if (s.c <= this.heat[1]) for (const t of T) { const v = s.p*this.rate(q, t)*(this.isFront(t) ? 1 : .8)*(.6+Math.random()*.8); if (!best || v > best.v) best = { v, q, s, t }; }
+      if (!best || (k && Math.random() < .35)) break; best.q.did = true; await this.attack(best.q, best.t, best.s); if (this.over || await this.check()) return; await wait(250);
+    }
+    if (this.over) return; this.heat = this.heat.map(h => Math.min(CAP, h+5)); this.begin();
   }
   ring(def) { // 輪が的に重なる瞬間にタップ
     return new Promise(res => {
@@ -52,29 +61,26 @@ export class Battle {
   }
   pop(s, x, y, c = '') { const e = document.createElement('b'); e.className = 'pop '+c; e.textContent = s; e.style.left = x+'%'; e.style.top = y+'%'; $('#pops', this.root)?.append(e); setTimeout(() => e.remove(), 1000); }
   async tween(ms, f) { const t0 = performance.now(); return new Promise(r => { const s = () => { const p = Math.min(1, (performance.now()-t0)/ms); f(p); p < 1 && !this.over ? requestAnimationFrame(s) : r(); }; s(); }); }
-  async attack(i, s) {
-    const c = this.side[i][this.cur[i]], d = this.side[1-i][this.cur[1-i]]; this.heat[i] -= s.c; this.hud(); this.say(`${c.sp.n}の「${s.n}」!`); if (s.c >= 6) { sound.roar(); this.cine = i ? -1 : 1; await wait(500); } else await wait(260);
-    const r = await this.ring(i === 1); if (this.over) return;
-    await this.tween(150, p => c.x = -.18*p); await this.tween(140, p => c.x = -.18+1.05*p*p);
-    const ad = adv(c.sp.type, d.sp.type); let dm = s.p*(c.atk/(d.def*(d.down ? .72 : 1)))*ad*(.94+Math.random()*.12)*(i ? 1-.4*r : 1+.4*r)*(i ? .80 : .98); dm *= 1+.07*(c.u.lv-1); if (d.guard) dm *= .5; if (d.down) d.down--; d.guard = 0; dm = Math.max(1, Math.round(dm)); d.hp = Math.max(0, d.hp-dm);
-    sound.hit(s.c/5); navigator.vibrate?.(s.c*8); this.shake = .12+s.c*.05; d.fl = 1; this.pop(dm, i ? 30 : 68, i ? 52 : 30, ad > 1.05 ? 'big' : ''); if (ad > 1.05) this.say('相性バツグン!'); else if (ad < .95) this.say('相性がわるい…'); this.hud();
-    await this.tween(260, p => { c.x = .87*(1-p); d.x = -.25*Math.sin(p*3.14); d.fl = 1-p; }); c.x = d.x = d.fl = 0; this.cine = 0;
-    const heal = v => { v = Math.round(Math.min(c.max-c.hp, v)); c.hp += v; if (v > 0) { this.pop('+'+v, i ? 68 : 30, i ? 34 : 56, 'hl'); sound.tone(520, .3, 'sine', .25, 880); } };
-    if (s.e === 'heal') heal(c.max*.22); if (s.e === 'drain') heal(dm*.5); if (s.e === 'guard') c.guard = 1; if (s.e === 'down' && d.hp > 0) d.down = 2; if (s.e === 'cool') this.heat[1-i] = Math.max(0, this.heat[1-i]-2);
+  async attack(c, d, s) {
+    const i = +c.foe; this.heat[i] -= s.c; this.sel = c; this.tgt = d; this.hud(); this.say(`${c.sp.n}の「${s.n}」!`); if (s.c >= 6) { sound.roar(); this.cine = 1; await wait(500); } else await wait(260);
+    const r = await this.ring(i === 1); if (this.over) return; const T = s.e === 'all' ? this.front(1-i) : [d], dx = d.px-c.px, dz = (d.pz-c.pz)*(1-.75/Math.max(.8, Math.abs(d.pz-c.pz)));
+    await this.tween(150, p => { c.lx = -dx*.08*p; c.lz = -dz*.1*p; }); await this.tween(170, p => { const v = -.09+1.09*p*p; c.lx = dx*v; c.lz = dz*v; });
+    let sum = 0; T.forEach((e, k) => { const R = this.rate(c, e), ad = adv(c.sp.type, e.sp.type); let dm = s.p*(c.atk*this.mod(c, 'atk')/(e.def*this.mod(e, 'def')*(e.down ? .72 : 1)))*R*(.94+Math.random()*.12)*(i ? (1-.4*r)*.68 : (1+.4*r)*.95)*(1+.07*(c.u.lv-1)); if (e.guard) dm *= .5; if (e.down) e.down--; dm = Math.max(1, Math.round(dm)); e.hp = Math.max(0, e.hp-dm); sum += dm; this.pop(dm, 50+e.px*26, i ? 50 : 30, R > 1.2 ? 'big' : ''); if (!k) { if (ad > 1.05) this.say('相性バツグン!'); else if (this.rng(c, e) < 1) this.say('間合いが合わない…'); } });
+    sound.hit(s.c/5); navigator.vibrate?.(s.c*8); this.shake = .12+s.c*.05; this.hud(); const lx = c.lx, lz = c.lz; await this.tween(260, p => { c.lx = lx*(1-p); c.lz = lz*(1-p); T.forEach(e => { e.lz = (i ? 1 : -1)*.2*Math.sin(p*3.14); e.fl = 1-p; }); }); c.lx = c.lz = 0; T.forEach(e => e.lz = e.fl = 0); this.cine = 0;
+    const heal = (q, v) => { v = Math.round(Math.min(q.max-q.hp, v)); q.hp += v; if (v > 0) { this.pop('+'+v, 50+q.px*26, i ? 30 : 54, 'hl'); sound.tone(520, .3, 'sine', .25, 880); } };
+    if (s.e === 'heal') this.live(i).forEach(q => heal(q, q.max*.14)); if (s.e === 'drain') heal(c, sum*.5); if (s.e === 'guard') this.front(i).forEach(q => q.guard = 1); if (s.e === 'down' && d.hp > 0) d.down = 2;
+    if (s.e === 'push' && d.hp > 0 && this.isFront(d) && this.back(1-i).length) { const L = this.live(1-i); L.splice(L.indexOf(d), 1); L.push(d); this.side[1-i] = [...L, ...this.side[1-i].filter(q => q.hp <= 0)]; this.say(`${d.sp.n}は後ろへ押しだされた!`); }
     this.hud(); await wait(420);
   }
-  async down(i) {
-    const c = this.side[i][this.cur[i]]; this.say(`${c.sp.n}はたおれた!`); sound.lose(); await this.tween(650, p => { c.al = 1-p*.98; c.up = -p*.25; }); if (this.over) return;
-    const n = this.side[i].findIndex(q => q.hp > 0); if (n < 0) return this.finish(i === 1); if (i === 1) { this.cur[1] = n; this.say(`相手は${this.en.sp.n}をくり出した!`); sound.roar(); this.hud(); await wait(800); }
+  async check() { // たおれた恐竜の処理。勝負がついたらtrue
+    for (const i of [1, 0]) for (const c of this.side[i]) if (c.hp <= 0 && c.al === 1) { this.say(`${c.sp.n}はたおれた!`); sound.lose(); await this.tween(600, p => { c.al = Math.min(.99, 1-p*.98); c.up = -p*.25; }); }
+    for (const i of [1, 0]) if (!this.live(i).length) { await this.finish(i === 1); return true; } this.hud(); return false;
   }
   async finish(win) { this.busy = true; this.say(win ? '勝利!' : 'まけてしまった…'); win ? sound.win() : 0; await wait(1100); if (this.over) return; this.over = true; this.end(win); }
   scene(dt) {
-    this.t += dt; this.shake = Math.max(0, this.shake-dt); const items = [], R = this.app.R;
-    [0, 1].forEach(i => {
-      const c = this.side[i][this.cur[i]]; const k = c.sp.scale, dx = i ? -1 : 1, px = i ? .58+.1*(k-1) : -.44, pz = i ? -.75 : .62, a = i ? -.72 : 2.42, l = Math.hypot(1.24, 1.37);
-      items.push({ mesh: dinoMesh(c.sp, R), pal: c.a.pal, mark: c.sp.mark, glow: c.a.glow, time: this.t+i*1.7, walk: c.x > 0 ? 1 : 0, outline: .0035, shadow: c.al > .9, alpha: c.al, flash: c.fl*.8, m: M.trs(px+dx*1.24/l*c.x, c.up+(c.guard ? .0 : 0), pz-dx*1.37/l*c.x, a, k) });
-    });
-    const s = this.shake, j = () => (Math.random()-.5)*s*.14, big = Math.max(1, this.en.sp.scale*.82), sw = Math.sin(this.t*.25)*.12, z = this.cine ? .86 : 1;
-    return { items, cam: { eye: [(-1.05+sw)*big*z+j(), 1.25*big*z+j(), 4.0*big*z], at: [(this.cine || 0)*.12+j(), .30*big, -.1], fov: .74 } };
+    this.t += dt; this.shake = Math.max(0, this.shake-dt); this.place(Math.min(1, dt*7)); const items = [], R = this.app.R;
+    [0, 1].forEach(i => this.side[i].forEach((c, k) => { if (c.al <= .05) return; const s = Math.min(1.45, c.sp.scale)*.94, on = !this.busy && (c === this.sel || c === this.tgt); items.push({ mesh: dinoMesh(c.sp, R), pal: c.a.pal, mark: c.sp.mark, glow: on ? (i ? [.8, .3, .1] : [.7, .6, .2]) : c.a.glow, time: this.t+i*1.7+k, walk: Math.abs(c.lz) > .3 ? 1 : 0, outline: .0035, shadow: c.al > .9, alpha: c.al, flash: c.fl*.8, m: M.trs(c.px+c.lx, c.up, c.pz+c.lz, i ? -.42 : Math.PI-.42, s) }); }));
+    const j = () => (Math.random()-.5)*this.shake*.14, z = this.cine ? .9 : 1, w = Math.max(1, .56/(innerWidth/innerHeight));
+    return { items, cam: { eye: [(-1.0+Math.sin(this.t*.25)*.12)*z+j(), 3.0*z*w+j(), 6.1*z*w], at: [.1+j(), -.12, .25], fov: .68 } };
   }
 }

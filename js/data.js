@@ -141,18 +141,30 @@ export const get = id => DINOS[+id.slice(1)-1];
 // わざ: 必要な熱・威力・効果
 const SK = {
   ther: [['かみつく',2,17],['きりさくツメ',4,32,'down'],['大あごクラッシュ',7,60]], duck: [['しっぽビンタ',2,16],['はげましの歌',4,14,'heal'],['大地ダッシュ',6,50]],
-  quad: [['ずつき',2,16],['いわのかまえ',3,12,'guard'],['突進ストーム',7,58]], long: [['ふみつけ',2,16],['地ひびき',4,28,'cool'],['大樹おとし',7,58]],
-  wing: [['ついばむ',2,17],['風きりばね',4,30,'cool'],['急降下ダイブ',6,52]], swim: [['ひれアタック',2,16],['うずしおブレス',4,30,'down'],['深海バイト',7,59]],
+  quad: [['ずつき',2,16],['いわのかまえ',3,12,'guard'],['突進ストーム',7,56,'push']], long: [['ふみつけ',2,16],['地ひびき',4,24,'all'],['大樹おとし',7,58]],
+  wing: [['ついばむ',2,17],['風きりばね',4,30,'push'],['急降下ダイブ',6,52]], swim: [['ひれアタック',2,16],['うずしおブレス',4,28,'push'],['深海バイト',7,59]],
   spino: [['ながアゴ',2,17],['帆のかまえ',3,14,'guard'],['地層スプラッシュ',7,62]],
 };
-export const FX = { heal: '回復', guard: '次のダメージ半減', down: '相手の防御ダウン', cool: '相手の熱−2', drain: '吸収' };
+export const FX = { heal: '回復', guard: '次のダメージ半減', down: '相手の防御ダウン', cool: '相手の熱−2', all: '前衛すべてに', push: '後ろへ押しだす', drain: '吸収' };
 export function skills(sp) {
   const s = SK[sp.plan].map(([n, c, p, e]) => ({ n, c, p, e }));
   if (sp.kind === 'e') s[2] = { n: '真・'+s[2].n, c: 7, p: 72, e: s[2].e }; if (sp.kind === 'p') s[1] = { n: 'まぼろしの光', c: 4, p: 28, e: 'drain' };
-  if (sp.kind === 'b') s[2] = { n: '主のいかり', c: 7, p: 66 }; if (sp.kind === 'l') { s[1] = { n: '星をのむ', c: 4, p: 30, e: 'drain' }; s[2] = { n: '創世のひかり', c: 8, p: 78 }; }
+  if (sp.kind === 'b') s[2] = { n: '主のいかり', c: 7, p: 50, e: 'all' }; if (sp.kind === 'l') { s[1] = { n: '星をのむ', c: 4, p: 30, e: 'drain' }; s[2] = { n: '創世のひかり', c: 8, p: 60, e: 'all' }; }
   return s;
 }
-export const stat = u => { const s = get(u.id), k = (1+.09*(u.lv-1))*(.9+.2*(u.q||60)/100); return { hp: Math.round(s.hp*k), atk: s.atk*k, def: s.def*k }; };
+// 部位: 頭があると復活。ほかの部位で能力とわざが増える
+export const PARTS = ['頭', '胴', '腕', '脚'], ALL = q => [q, q, q, q];
+export const nParts = u => u.pt ? u.pt.filter(x => x > 0).length : 4;
+export const quality = u => { if (!u.pt) return u.q || 60; const a = u.pt.filter(x => x > 0); return Math.round(a.reduce((s, x) => s+x, 0)/a.length); };
+export const nSkills = u => nParts(u) >= 4 ? 3 : nParts(u) >= 2 ? 2 : 1;
+// 得意な間合い(0=近い 1=中くらい 2=遠い)・すばやさ・後ろにいるときの応援
+export const RANGE = ['近い', '中くらい', '遠い'];
+const TR = { ther: [0, 26, ['own', 'atk', .22], ['foe', 'def', -.15]], spino: [0, 24, ['own', 'atk', .18], ['own', 'atk', .18]], quad: [0, 14, ['own', 'def', .28], ['own', 'def', .28]], duck: [1, 22, ['own', 'atk', .14], ['own', 'def', .2]], swim: [1, 20, ['foe', 'def', -.18], ['foe', 'atk', -.14]], long: [2, 10, ['foe', 'atk', -.2], ['own', 'def', .22]], wing: [2, 32, ['own', 'atk', .16], ['foe', 'def', -.18]] };
+export const trait = sp => { const t = TR[sp.plan]; return { range: t[0], spd: t[1]+sp.rare, sup: t[2+sp.no%2] }; };
+export const supText = s => `${s[0] === 'own' ? '味方前衛' : '相手前衛'}の${s[1] === 'atk' ? '攻撃' : '防御'}${s[2] > 0 ? '+' : ''}${Math.round(s[2]*100)}%`;
+export const ROCK = { normal: ['🪨', 'ふつうの岩'], big: ['⛰️', '大岩(全身)'], flip: ['🔄', '両面岩(全身)'], amber: ['🟠', 'こはく岩'], gem: ['💎', '宝石岩'] };
+export const SHOP = [{ k: 'lens', n: '音波レンズ', t: '音波が遠くまで届く', max: 3, p: 120 }, { k: 'bag', n: '発掘かばん', t: '岩を4つ多く持てる', max: 3, p: 100 }, { k: 'chisel', n: 'するどいタガネ', t: '一打の力が上がる', max: 3, p: 160 }, { k: 'file', n: 'こまかいヤスリ', t: '削る速さが上がる', max: 3, p: 160 }, { k: 'clock', n: '職人の砂時計', t: 'クリーニング時間+8秒', max: 3, p: 140 }];
+export const stat = u => { const s = get(u.id), k = (1+.09*(u.lv-1))*(.9+.2*quality(u)/100)*(.88+.03*nParts(u)); return { hp: Math.round(s.hp*k), atk: s.atk*k, def: s.def*k }; };
 export const xpNeed = lv => 18+lv*14;
 export const EVO_LV = 8, MAX_LV = 40;
 
