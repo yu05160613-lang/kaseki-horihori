@@ -14,7 +14,7 @@ export const sound = {
   },
 };
 const KEY = 'kaseki-horihori-v1';
-export const fresh = () => ({ v: 1, dinos: { d1: { id: 'd1', lv: 3, xp: 0, pt: [80, 80, 80, 80] } }, team: ['d1'], seen: { d1: 1 }, amber: 0, gold: 60, bag: [], stock: {}, up: {}, site: 0, open: 0, beat: {}, clear: 0, mute: 0, tut: {} });
+export const fresh = () => ({ v: 1, dinos: { d1: { id: 'd1', lv: 3, xp: 0, pt: [80, 80, 80, 80] } }, team: ['d1'], seen: { d1: 1 }, amber: 0, gold: 60, bag: [], stock: {}, up: {}, st: {}, qs: [], qd: 0, fest: 0, me: null, site: 0, open: 0, beat: {}, clear: 0, mute: 0, tut: {} });
 export function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1 && s.team?.length && s.team.every(t => s.dinos?.[t])) return { ...fresh(), ...s }; } catch { /* 読めないときは新しく始める */ } return null; }
 export function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); return true; } catch { return false; } }
 export const wipe = () => { try { localStorage.removeItem(KEY); } catch { /* なし */ } };
