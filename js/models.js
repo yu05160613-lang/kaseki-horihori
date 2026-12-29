@@ -265,9 +265,9 @@ export function person(key, o) {
   if (o.scarf) { b.tube([[0, .468, -.002, .054, .048], [0, .486, 0, .058, .052], [0, .505, 0, .046, .042]], 6, 16, 3); lock([[.022, .480, -.050, .020, .008], [.040, .430, -.100, .026, .007], [.030, .370, -.115, .030, .006], [.052, .310, -.150, .022, .004]], 6); lock([[-.004, .480, -.050, .016, .008], [.004, .430, -.090, .022, .007], [-.008, .375, -.125, .018, .004]], 6); }
   if (o.pack) { b.ball([0, .395, -.092], [.064, .070, .042], 15); b.ball([0, .440, -.095], [.058, .026, .042], 14); b.ball([0, .372, -.128], [.036, .030, .016], 14); b.tube([[-.075, .458, -.095, .016], [.075, .458, -.095, .016]], 6, 10, 1); b.tube([[-.100, .300, -.135, .0075], [.085, .560, -.135, .0075]], 14, 8, 1); b.tube([[.020, .600, -.135, .004], [.055, .582, -.135, .012], [.088, .560, -.135, .015], [.118, .530, -.135, .011], [.140, .490, -.135, .003]], 6, 8, 3); b.both(s => b.tube([[s*.042, .470, -.040, .009], [s*.050, .474, .020, .009], [s*.052, .420, .052, .009], [s*.054, .350, .036, .009]], 14, 7, 3)); }
   if (o.pouch) { b.ball([.066*w, .300, .020], [.020, .024, .026], 14); b.ball([-.060*w, .298, .030], [.018, .020, .020], 15); } if (o.horn) { b.tube([[-.030, .43, .060, .005], [0, .395, .066, .005], [.030, .43, .060, .005]], 14, 6, 3); b.cone([0, .345, .078], [0, .405, .066], .024, 13, 10); }
-  const h = o.tall || 1; // 等身: 頭を大きく、体を短くして約2.6頭身に
-  for (let i = 0; i < b.v.length; i += 8) { if (i < headEnd) { b.v[i] *= 1.28; b.v[i+1] = ((b.v[i+1]-.50)*1.28+.40)*h; b.v[i+2] *= 1.28; } else { b.v[i] *= 1.10; b.v[i+1] *= (o.tunic ? .835 : .80)*h; b.v[i+2] *= 1.10; } }
-  const m = b.done({ hip: .24*h, quad: 2 }); persons.set(key, m); return m;
+  const h = o.tall || 1; // 等身: 頭を大きく、体を短くして約3.6頭身に
+  for (let i = 0; i < b.v.length; i += 8) { if (i < headEnd) { b.v[i+1] = (b.v[i+1]+.08)*h; } else { b.v[i] *= 1.02; b.v[i+1] *= (o.tunic ? 1.185 : 1.16)*h; b.v[i+2] *= 1.02; } }
+  const m = b.done({ hip: .34*h, quad: 2 }); persons.set(key, m); return m;
 }
 // 主人公: 作者のモデルに、作者の設定画をそのまま貼る。服の色は上着と靴のオレンジだけを変える
 let heroM = null, heroImg = null; const heroT = {};
@@ -275,7 +275,7 @@ export async function loadHero() {
   const [r, img] = await Promise.all([fetch('models/hero.dat'), new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ng(new Error('主人公の絵を読み込めませんでした')); i.src = 'tex/hero.jpg'; })]); if (!r.ok) throw new Error('主人公のモデルを読み込めませんでした');
   const dv = new DataView(await r.arrayBuffer()), n = dv.byteLength/16, d = new Float32Array(n*8);
   for (let i = 0; i < n; i++) { const o = i*16; for (let e = 0; e < 3; e++) { d[i*8+e] = dv.getUint16(o+e*2, true)/65535*2-1; d[i*8+3+e] = dv.getInt8(o+10+e)/127; } d[i*8+6] = dv.getUint16(o+6, true)/65535; d[i*8+7] = dv.getUint16(o+8, true)/65535; }
-  heroM = { data: d, n, hip: .20, quad: 3 }; heroImg = img;
+  heroM = { data: d, n, hip: .25, quad: 3 }; heroImg = img;
 }
 export const HERO_COLORS = [null, [52, 158, 138], [196, 52, 78], [122, 92, 190]]; // null=設定画どおり
 export function hero(k = 0) {
@@ -284,6 +284,7 @@ export function hero(k = 0) {
     heroT[k] = { img: c }; }
   return { mesh: heroM, tex: heroT[k] };
 }
+let pick = null; export function pickaxe() { if (pick) return pick; const b = new Builder(); b.tube([[0, 0, 0, .013], [0, .22, 0, .012], [0, .44, 0, .014]], 11, 10, 2); b.tube([[0, .40, -.20, .003], [0, .432, -.11, .016], [0, .445, 0, .024], [0, .432, .11, .016], [0, .39, .21, .003]], 14, 10, 4); b.tube([[0, .405, 0, .019], [0, .475, 0, .019]], 15, 10, 1); return pick = b.done(); }
 // ミミの服: 石色のチュニック、巻いた短パン、くしゅくしゅの靴下、ひもの長靴、アンモナイトの化石
 function ammonite(b, x, y, z, r) { b.ball([x, y, z], [r, r, r*.5], 7); const P = []; for (let i = 0; i <= 30; i++) { const a = i/30*Math.PI*4.4, q = r*(.90-.80*i/30); P.push([x+Math.cos(a)*q, y+Math.sin(a)*q, z+r*(.28+.26*i/30), r*(.075-.035*i/30)]); } b.ref = [0, 0, 1]; b.tube(P, 14, 6, 1); for (let i = 0; i < 16; i++) { const a = i/16*6.283; b.tube([[x+Math.cos(a)*r*.55, y+Math.sin(a)*r*.55, z+r*.40, r*.07], [x+Math.cos(a)*r*.88, y+Math.sin(a)*r*.88, z+r*.24, r*.11], [x+Math.cos(a)*r*1.0, y+Math.sin(a)*r*1.0, z, r*.12]], 7, 7, 2); } b.ref = null; }
 // ミミの頭: 丸い後頭部、ほおから細いあごへ。髪は頭の丸みにそわせて束を流す

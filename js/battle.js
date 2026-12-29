@@ -80,7 +80,7 @@ export class Battle {
   scene(dt) {
     this.t += dt; this.shake = Math.max(0, this.shake-dt); this.place(Math.min(1, dt*7)); const items = [], R = this.app.R;
     [0, 1].forEach(i => this.side[i].forEach((c, k) => { if (c.al <= .05) return; const s = Math.min(1.45, c.sp.scale)*.94, on = !this.busy && (c === this.sel || c === this.tgt); items.push({ mesh: dinoMesh(c.sp, R), pal: c.a.pal, mark: c.sp.mark, glow: on ? (i ? [.8, .3, .1] : [.7, .6, .2]) : c.a.glow, time: this.t+i*1.7+k, walk: Math.abs(c.lz) > .3 ? 1 : 0, outline: .0035, shadow: c.al > .9, alpha: c.al, flash: c.fl*.8, m: M.trs(c.px+c.lx, c.up, c.pz+c.lz, i ? -.42 : Math.PI-.42, s) }); }));
-    const j = () => (Math.random()-.5)*this.shake*.14, z = this.cine ? .9 : 1, w = Math.max(1, .56/(innerWidth/innerHeight));
+    const j = () => (Math.random()-.5)*this.shake*.14, z = (this.cine ? .9 : 1)*1.16, w = Math.max(1, .56/(innerWidth/innerHeight));
     return { items, cam: { eye: [(-1.0+Math.sin(this.t*.25)*.12)*z+j(), 3.0*z*w+j(), 6.1*z*w], at: [.1+j(), -.12, .25], fov: .68 } };
   }
 }
