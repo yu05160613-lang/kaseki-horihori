@@ -24,8 +24,9 @@ void main(){
     if (hip > 0.) {
       p.x += sin(t*2.1 + p.z*5.)*.045*smoothstep(-.08,-.5,p.z);
       p.y += sin(t*2.2)*.007*smoothstep(hip*.5,hip*1.2,p.y) + sin(t*1.7)*.010*smoothstep(.2,.5,p.z);
+      if (u_an.w > 1.5) { float ar = smoothstep(.082,.105,abs(p.x))*smoothstep(.50,.30,p.y); p.z -= sin(t*9.+(p.x>0.?3.1416:0.))*w*.10*ar; }
       float leg = (1.-smoothstep(hip*.4,hip,p.y))*smoothstep(.02,.055,abs(p.x));
-      float ph = t*9. + (p.x>0.?3.1416:0.) + (p.z>.1?3.1416*u_an.w:0.);
+      float ph = t*9. + (p.x>0.?3.1416:0.) + (p.z>.1&&u_an.w<1.5?3.1416*u_an.w:0.);
       p.z += sin(ph)*w*.09*leg; p.y += max(0.,cos(ph))*w*.045*leg + abs(sin(t*9.))*w*.012;
     } else if (hip < 0.) { // 飛ぶ・泳ぐ体型
       p.y += sin(t*3.2)*abs(p.x)*.35*smoothstep(.05,.5,abs(p.x)) + .012*sin(t*3.2+1.5);
@@ -43,7 +44,7 @@ void main(){
 }`;
 const FS = `
 precision highp float;
-uniform float u_ol, u_sh, u_gr, u_mark, u_alpha, u_flash; uniform vec3 u_eye, u_fog, u_glow; uniform vec2 u_fr; uniform vec4 u_ping, u_an;
+uniform float u_ol, u_sh, u_gr, u_mark, u_alpha, u_flash; uniform vec3 u_eye, u_fog, u_glow; uniform vec2 u_fr; uniform vec4 u_ping, u_an, u_face; uniform vec3 u_iris;
 varying vec3 v_a, v_b, v_c, v_n, v_o, v_w; varying vec2 v_d;
 float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float no(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
@@ -77,6 +78,25 @@ void main(){
   float sp = pow(max(dot(reflect(-l,n),v),0.),24.); c += smoothstep(.5,.6,sp)*.10;
   c += u_glow*pow(1.-max(dot(n,v),0.),2.2)*(.75+.25*sin(u_an.x*3.));
   if (k>12.5&&k<13.5) c = v_b*(.95+.25*sin(u_an.x*3.+v_o.y*20.))+pow(1.-abs(dot(n,v)),2.)*.35;
+  if (u_face.x>0. && k>8.5 && k<9.5) { // 人の肌と顔
+    c = v_b*mix(vec3(.90,.76,.78),vec3(1.03),smoothstep(-.10,.10,d));
+    vec2 q = vec2(v_o.x/.098,(v_o.y/u_face.x-.615)/.105);
+    if (v_o.z>.02 && abs(q.y)<.95) {
+      c = mix(c,v_b*1.02,.75); float ax = abs(q.x), sx = sign(q.x), op = 1.-.93*smoothstep(.975,.985,sin(u_an.x*1.3+u_face.x*9.+u_iris.r*23.+u_iris.b*11.));
+      vec3 ink = vec3(.17,.09,.11); vec2 e = vec2(ax-.41,q.y+.10);
+      float bl = length((vec2(ax-.66,q.y+.44))/vec2(.17,.10)); c = mix(c,vec3(.98,.52,.45),.42*smoothstep(1.,.2,bl));
+      float dd = length(vec2(e.x/.205,e.y/(.275*op))), aa = .05;
+      float lash = smoothstep(1.24+aa,1.24-aa,length(vec2((e.x-.012)/.205,(e.y-.018)/(.275*op+.012))))*smoothstep(-.02,.06,e.y+.05*(1.-op)); c = mix(c,ink,lash);
+      float wh = smoothstep(1.+aa,1.-aa,dd)*op; c = mix(c,vec3(1.,.99,.97)*(1.-.22*smoothstep(.10,.24,e.y)),wh);
+      vec2 f = vec2((q.x-sx*.395)/.145,(q.y+.105)/.225); float id = length(f);
+      vec3 ir = mix(u_iris*1.55+.10,u_iris*.55,smoothstep(-.8,.7,f.y)); ir = mix(ir,u_iris*.25,smoothstep(.78,.95,id)); ir = mix(ir,ink*.5,smoothstep(.50,.42,id)); c = mix(c,ir,smoothstep(1.03,.95,id)*wh);
+      c = mix(c,vec3(1.),smoothstep(1.1,.85,length((q-vec2(sx*.395-.055,-.005))/vec2(.052,.070)))*wh); c = mix(c,vec3(1.),.75*smoothstep(1.1,.8,length((q-vec2(sx*.395+.055,-.21))/vec2(.030,.036)))*wh);
+      float by = .315+u_face.y*(ax-.41)-.5*(ax-.41)*(ax-.41); c = mix(c,ink*1.5,smoothstep(.040,.022,abs(q.y-by)*(1.+1.2*max(0.,ax-.45)))*smoothstep(.205,.185,abs(ax-.41)));
+      float my = -.615+u_face.z*q.x*q.x*3.; float open = u_face.w; c = mix(c,vec3(.55,.18,.20),smoothstep(.034,.018,abs(q.y-my))*smoothstep(.185,.160,ax));
+      if (open>.5) { float m = length(vec2(q.x/.155,(q.y+.60)/.115)); float cut = smoothstep(-.575,-.595,q.y); c = mix(c,vec3(.62,.17,.20),smoothstep(1.04,.96,m)*cut); c = mix(c,vec3(.95,.50,.48),smoothstep(1.,.9,length(vec2(q.x/.10,(q.y+.70)/.045)))*smoothstep(1.,.95,m)*cut); }
+      c = mix(c,v_b*vec3(.86,.68,.66),smoothstep(1.,.5,length((q-vec2(.012,-.375))/vec2(.030,.022))));
+    }
+  } else if (u_face.x>0. && k>9.5 && k<10.5) { float g = v_o.y/u_face.x-.665+.012*sin(atan(v_o.x,v_o.z)*9.); c += v_b*.45*smoothstep(.012,.004,abs(g))*smoothstep(.1,.5,d); }
   c = mix(c,vec3(1.),u_flash);
   gl_FragColor = vec4(mix(c,u_fog,fog),u_alpha);
 }`;
@@ -94,7 +114,7 @@ export class Renderer {
     const gl = this.gl, sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS));
     ['a_p', 'a_n', 'a_d'].forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p); gl.useProgram(p);
-    this.u = {}; for (const n of ['vp','m','an','ol','sh','gr','pal','mark','alpha','flash','eye','fog','glow','fr','ping']) this.u[n] = gl.getUniformLocation(p, 'u_'+n);
+    this.u = {}; for (const n of ['vp','m','an','ol','sh','gr','pal','mark','alpha','flash','eye','fog','glow','fr','ping','face','iris']) this.u[n] = gl.getUniformLocation(p, 'u_'+n);
     gl.enable(gl.DEPTH_TEST); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     [0, 1, 2].forEach(i => gl.enableVertexAttribArray(i));
   }
@@ -120,7 +140,7 @@ export class Renderer {
       this.bind(it.mesh); gl.uniformMatrix4fv(u.m, false, it.m); gl.uniform3fv(u.pal, it.pal);
       gl.uniform4f(u.an, it.time || 0, it.walk || 0, it.mesh.hip || 0, it.mesh.quad || 0);
       gl.uniform1f(u.mark, it.mark || 0); gl.uniform1f(u.alpha, it.alpha ?? 1); gl.uniform1f(u.flash, it.flash || 0); gl.uniform3fv(u.glow, it.glow || [0, 0, 0]);
-      gl.uniform1f(u.gr, it.ground ? 1 : 0); gl.uniform1f(u.sh, 0); gl.uniform1f(u.ol, 0);
+      gl.uniform4fv(u.face, it.face || [0, 0, 0, 0]); gl.uniform3fv(u.iris, it.iris || [0, 0, 0]); gl.uniform1f(u.gr, it.ground ? 1 : 0); gl.uniform1f(u.sh, 0); gl.uniform1f(u.ol, 0);
     };
     for (const it of items) {
       set(it); const fade = (it.alpha ?? 1) < 1; fade ? gl.enable(gl.BLEND) : gl.disable(gl.BLEND);

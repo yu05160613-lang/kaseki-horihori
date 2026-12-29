@@ -1,10 +1,10 @@
-import { Renderer, M, hex } from './gl.js'; import { loadSpino, dinoMesh, palette, ground, scenery, marker, person, personPal, village } from './models.js';
+import { Renderer, M, hex } from './gl.js'; import { loadSpino, dinoMesh, palette, ground, scenery, marker, person, personPal, town, road, signpost } from './models.js';
 import * as D from './data.js'; import * as T from './story.js'; import { sound, load, save, fresh, wipe, $, wait } from './fx.js'; import { Cleaning } from './clean.js'; import { Battle, actor } from './battle.js';
 const ui = $('#ui'), modal = $('#modal'), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); const app = { mode: 'title' }; let S = load() || fresh(), hadSave = !!load(), R, F = null, C = null, B = null, V = null, last = 0, time = 0;
 const put = () => save(S), type = t => `<span class="ty" style="background:${D.TYPES[t].c}">${D.TYPES[t].n}</span>`, stars = n => '★'.repeat(n);
 const KIND = { n: '', e: '進化', b: 'エリアの主', l: '最後の主', p: '幻' };
 const seen = id => S.seen[id] = 1, own = id => S.dinos[id], pick = a => a[Math.random()*a.length|0];
-const TOWN = { n: 'ツチナミ村', sky: ['#5fb3dc', '#e9f3d8'], fog: '#dcebcf', g: '#8fb35e', leaf: '#4f9a4f', crystal: '#ffcf5a' }, bgs = i => i === 'town' ? TOWN : D.SITES[i];
+const TOWN = { n: 'ツチナミの街', sky: ['#5fb3dc', '#e9f3d8'], fog: '#dcebcf', g: '#8fb35e', leaf: '#4f9a4f', crystal: '#ffcf5a' }, bgs = i => i === 'town' ? TOWN : D.SITES[i];
 const bg = i => { const s = bgs(i); app.bg = i; document.body.style.background = `linear-gradient(${s.sky[0]},${s.fog} 24%)`; };
 function dialog(html, btns) { return new Promise(r => { modal.innerHTML = `<div class="box">${html}<div class="row">${btns.map((b, i) => `<button class="${i ? 'sub' : 'main'}" data-i="${i}">${b}</button>`).join('')}</div></div>`; modal.className = 'show'; modal.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { sound.tap(); modal.className = ''; r(+b.dataset.i); }); }); }
 const me = () => S.me?.n || '見習い';
@@ -15,9 +15,9 @@ async function talk(key, extra) { // 会話ウィンドウ
 }
 const once = async k => { if (S.st[k]) return; S.st[k] = 1; put(); await talk(k); };
 function hero() { // 主人公の名前と見た目
-  return new Promise(r => { let c = S.me?.c || 0; modal.className = 'show'; modal.innerHTML = `<div class="box"><h2>あなたのことを教えて</h2><p>名前</p><input id="nm" maxlength="8" value="${esc(S.me?.n || 'ホリ')}"><p>服の色</p><div class="row lk">${T.LOOKS.map((l, i) => `<button data-c="${i}" style="background:linear-gradient(${l[5]} 30%,${l[0]} 30% 55%,${l[2]} 55%)" aria-label="服の色${i+1}"></button>`).join('')}</div><div class="row"><button class="main" id="hd">これで決まり!</button></div></div>`;
-    const mark = () => modal.querySelectorAll('[data-c]').forEach(b => b.classList.toggle('sel', +b.dataset.c === c)); mark(); modal.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { sound.tap(); c = +b.dataset.c; S.me = { n: S.me?.n || 'ホリ', c }; mark(); });
-    $('#hd').onclick = () => { S.me = { n: $('#nm').value.trim().slice(0, 8) || 'ホリ', c }; put(); sound.found(); modal.className = ''; modal.innerHTML = ''; r(); }; });
+  return new Promise(r => { let c = S.me?.c || 0, hh = S.me?.h || 0; const V0 = V, m0 = app.mode; modal.className = 'show low'; V = { list: [], yaw: 0, spin: 0, portrait: 1 }; app.mode = 'portrait'; ui.style.visibility = 'hidden'; const live = () => S.me = { ...(S.me || {}), n: S.me?.n || 'ホリ', c, h: hh }; live(); modal.innerHTML = `<div class="box"><h2>あなたのことを教えて</h2><p>名前</p><input id="nm" maxlength="8" value="${esc(S.me?.n || 'ホリ')}"><p>髪型</p><div class="row hr">${T.HAIRS.map((h, i) => `<button data-h="${i}">${h[1]}</button>`).join('')}</div><p>服の色</p><div class="row lk">${T.LOOKS.map((l, i) => `<button data-c="${i}" style="background:linear-gradient(${l[5]} 30%,${l[0]} 30% 55%,${l[2]} 55%)" aria-label="服の色${i+1}"></button>`).join('')}</div><div class="row"><button class="main" id="hd">これで決まり!</button></div></div>`;
+    const mark = () => modal.querySelectorAll('[data-c]').forEach(b => b.classList.toggle('sel', +b.dataset.c === c)); const mh = () => modal.querySelectorAll('[data-h]').forEach(b => b.classList.toggle('sel', +b.dataset.h === hh)); mark(); mh(); modal.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { sound.tap(); c = +b.dataset.c; live(); mark(); }); modal.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { sound.tap(); hh = +b.dataset.h; live(); mh(); });
+    $('#hd').onclick = () => { S.me = { n: $('#nm').value.trim().slice(0, 8) || 'ホリ', c, h: hh }; V = V0; app.mode = m0; ui.style.visibility = ''; put(); sound.found(); modal.className = ''; modal.innerHTML = ''; r(); }; });
 }
 const setMode = m => { app.mode = m; ui.className = m; };
 
@@ -28,19 +28,30 @@ function title() {
   $('#go').onclick = async () => { sound.start(); sound.set(!S.mute); sound.tap(); if (!hadSave) { hadSave = true; put(); } base(); };
   const n = $('#nw'); if (n) n.onclick = async () => { if (await dialog('<h2>さいしょから始める?</h2><p>今のセーブは消えて、元に戻せません。</p>', ['やめる', '消して始める']) === 1) { wipe(); S = fresh(); hadSave = false; title(); } };
 }
-// 村: 歩いて人に話しかける
+// 街: 歩いて人に話しかける
 const at = { x: 0, z: 2.6, a: Math.PI };
+const WAY = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] }, ROADS = { town: { N: 0, E: 1, W: 2 }, 0: { S: 'town', N: 4 }, 1: { W: 'town' }, 2: { E: 'town', N: 3 }, 3: { S: 2 }, 4: { S: 0, N: 5 }, 5: { S: 4 } };
+const placeName = k => k === 'town' ? TOWN.n : D.SITES[k].n, shut = k => k !== 'town' && k > S.open;
+const gatePos = (k, d) => { const R = k === 'town' ? 15 : 13, [x, z] = WAY[d]; return [x*R, z*R+(k === 'town' && x ? -.8 : 0)]; };
+function exits(k) { return Object.entries(ROADS[k]).map(([d, to]) => { const [x, z] = gatePos(k, d); return { x, z, d, to, label: `${{ N: '↑', S: '↓', E: '→', W: '←' }[d]} ${shut(to) ? '？？？' : placeName(to)}`, exit: 1 }; }); }
+function arrive(k, from) { const d = Object.keys(ROADS[k]).find(q => ROADS[k][q] === from), [x, z] = gatePos(k, d), [u, v] = WAY[d]; return { x: x-u*2.6, z: z-v*2.6, a: Math.atan2(-u, -v) }; }
+async function travel(to) { // 門や道の先へ歩いて移動
+  if (app.move) return; app.move = 1; const from = F.town ? 'town' : F.i, f = $('#fade'); f.className = 'on'; sound.noise(.35, 700, .18); await wait(330); drag = null; const p = arrive(to, from);
+  if (to === 'town') { Object.assign(at, p); base(); } else field(to, null, p); await wait(120); f.className = ''; app.move = 0; const t = document.createElement('div'); t.className = 'place'; t.textContent = placeName(to); ui.append(t); setTimeout(() => t.remove(), 1900);
+}
 function npc(key, x, z, a, label, btn, fn) { return { x, z, a, a0: a, per: key, label, btn, fn }; }
+let townMesh, townRoad;
 async function base() {
   B = C = null; const first = !S.me; setMode('field'); bg('town'); sound.music('calm'); V = null; const keepAt = { ...at };
-  const sc = village(); F = { town: 1, s: TOWN, ...keepAt, w: 0, sc, ping: [0, 0, 99, 0], spots: [], npc: [], pal: palette(['#fff', '#fff', '#fff', '#fff', '#fff', '#fff', '#fff', '#4a7fb0', '#f0bd45', TOWN.crystal]) };
+  const sc = townMesh ||= town(15); townRoad ||= road([[[0, -.8], [0, -8], [.3, -12], [0, -19]], [[0, -.8], [8, -.8], [19, -.8]], [[0, -.8], [-8, -.8], [-19, -.8]], [[0, -.8], [0, 4], [.2, 8.6]], [[0, 5.2], [-4, 7.6], [-7, 6.4]], [[0, 5.2], [4, 8.8], [7.4, 6.4]]], .85);
+  F = { town: 1, s: TOWN, rad: 15, ...keepAt, w: 0, sc, road: townRoad, ex: exits('town'), ping: [0, 0, 99, 0], spots: [], npc: [], pal: palette(['#fff', '#fff', '#fff', '#fff', '#fff', '#fff', '#fff', '#4a7fb0', '#f0bd45', TOWN.crystal]) }; F.rp = F.pal.slice(); for (let k = 0; k < 9; k += 3) F.rp.set(hex('#cdb58c'), k);
   F.pal.set(hex(TOWN.leaf), 36); F.pal.set(hex('#a9a39a'), 42); F.pal.set(hex('#6f6a70'), 45); F.gp = F.pal.slice(); for (let k = 0; k < 9; k += 3) F.gp.set(hex(TOWN.g), k); follow(1);
   const T2 = () => sound.tap(), step = S.beat.b5 ? 6 : S.open;
   F.npc = [
-    npc('donga', -3.5, -1.9, .3, '🔨 工房', '🔨 岩を削る', async () => { if (!S.tut.d || !S.bag.length) { S.tut.d = 1; put(); await talk(0, [['donga', S.bag.length ? '持ち帰った岩はここで削るんだ。さあ、腕を見せてみろ!' : pick(T.TIPS)]]); } if (S.bag.length) shop.work(); }),
-    npc('charin', 4, -1.9, 0, '🛒 道具屋', '🛒 買い物', async () => { if (!S.tut.sh) { S.tut.sh = 1; put(); await talk(0, [['charin', 'いらっしゃい! いい道具は、いい化石を呼ぶのよ。ちゃりんとお代はいただくけどね。']]); } shop.open(); }),
-    npc('yorozu', -4.1, 1.5, .6, '📜 依頼', '📜 依頼を見る', quests), npc('banzuke', 3.3, 1.9, -.4, '🥁 地鳴り祭', '🥁 祭りに出る', festival),
-    npc('mimi', 1.1, -.2, 0, 'ミミ', '💬 話す', () => talk(0, [['mimi', T.HINT[step]]])), { x: 0, z: -6.0, label: '⛩ 発掘へ', btn: '🗺 発掘に行く', fn: gate, r: 1.7 },
+    npc('donga', -3.4, -2.2, .3, '🔨 工房', '🔨 岩を削る', async () => { if (!S.tut.d || !S.bag.length) { S.tut.d = 1; put(); await talk(0, [['donga', S.bag.length ? '持ち帰った岩はここで削るんだ。さあ、腕を見せてみろ!' : pick(T.TIPS)]]); } if (S.bag.length) shop.work(); }),
+    npc('charin', 4, -2.1, 0, '🛒 道具屋', '🛒 買い物', async () => { if (!S.tut.sh) { S.tut.sh = 1; put(); await talk(0, [['charin', 'いらっしゃい! いい道具は、いい化石を呼ぶのよ。ちゃりんとお代はいただくけどね。']]); } shop.open(); }),
+    npc('yorozu', -4.0, 1.9, .6, '📜 依頼', '📜 依頼を見る', quests), npc('banzuke', 3.2, 3.0, -.4, '🥁 地鳴り祭', '🥁 祭りに出る', festival),
+    npc('mimi', 1.5, .9, 0, 'ミミ', '💬 話す', () => talk(0, [['mimi', T.HINT[step]]])), ...F.ex,
   ]; if (S.beat.b4 && S.beat.b5) F.npc.push(npc('shijima', -1.9, 3.4, .5, 'シジマ博士', '💬 話す', () => talk(0, [['shijima', pick(['ゆれに強い家の図面を描いている。…今度は、守るための研究だ。', '君の恐竜の足音を聞くと、不思議と落ち着くよ。'])]])));
   ui.innerHTML = `<div class="top"><b>${TOWN.n}</b><span>💰${S.gold} 🟠${S.amber} 🎒${S.bag.length}</span><button id="mu">${S.mute ? '🔇' : '🔊'}</button></div><p class="hint" id="ht">画面をなぞって歩く</p><div id="labs"></div><button id="mn" class="ping">📖<small>手帳</small></button><button id="act" class="main act hide"></button><div id="stick" class="hide"><i></i></div>`; labels();
   $('#mu').onclick = () => { S.mute = S.mute ? 0 : 1; sound.start(); sound.set(!S.mute); put(); $('#mu').textContent = S.mute ? '🔇' : '🔊'; }; $('#act').onclick = () => { if (F?.near && !modal.className) { T2(); act(F.near); } }; $('#mn').onclick = () => { T2(); notebook(); };
@@ -49,11 +60,6 @@ async function base() {
 function labels() { const l = $('#labs'); if (l) l.innerHTML = F.npc.map(q => q.label ? `<span class="${q.boss ? 'bs' : ''}">${esc(q.label)}</span>` : '<span></span>').join(''); }
 async function notebook() {
   const k = await dialog(`<h2>${esc(me())}の手帳</h2><p class="note">復活 ${Object.keys(S.dinos).length}/${D.DINOS.length}体・依頼 ${S.qd}件・祭り ${S.fest ? T.FEST[S.fest-1]+' 優勝' : 'これから'}</p>`, ['チーム', '図鑑', '服と名前', 'とじる']); if (k === 0) team(); if (k === 1) dex(); if (k === 2) hero();
-}
-function gate() {
-  setMode('list'); bg(S.site); V = { list: S.team, yaw: .7, spin: 0, hero: 1 };
-  ui.innerHTML = `<div class="top"><button id="bk">‹ もどる</button><b>どこへ行く?</b><span>🎒${S.bag.length}/${bagMax()}</span></div><div class="sheet"><div class="sites">${D.SITES.map(s => `<button data-i="${s.i}" ${s.i > S.open ? 'disabled' : ''} style="--a:${s.sky[0]};--b:${s.g}"><b>${s.i > S.open ? '???' : s.n}</b><small>${s.i > S.open ? '前のエリアの主を倒すと開く' : 'Lv'+s.lv+'〜'+(S.beat['b'+s.i] ? ' 主を撃破!' : '')}</small></button>`).join('')}</div></div>`;
-  $('#bk').onclick = () => { sound.tap(); base(); }; ui.querySelectorAll('.sites button').forEach(b => b.onclick = () => { sound.tap(); at.x = 0; at.z = -4.6; at.a = 0; field(+b.dataset.i); });
 }
 // 依頼: いつでも3つ。手帳のかわりに掲示板で進み具合を見る
 function newQuest() { const used = S.qs.map(q => q.i), i = pick(T.QUEST.map((_, i) => i).filter(i => !used.includes(i))); return { i, c: 0 }; }
@@ -128,15 +134,15 @@ async function result(r, res) { // クリーニングの結果
 
 // フィールド探索
 const RAD = 13;
-async function field(i, keep) {
+async function field(i, keep, from) {
   const s = D.SITES[i]; S.site = i; put(); setMode('field'); bg(i); sound.music('dig'); V = B = C = null;
   if (keep) F = keep; else {
-    const sc = scenery(s.kind, 77+i*31, RAD); F = { i, s, x: 0, z: 0, a: 0, w: 0, sc, ping: [0, 0, 99, 0], spots: [], npc: [], found: 0, pal: palette(['#fff','#fff','#fff','#fff','#fff','#fff','#fff','#fff','#fff',s.crystal]), gp: null, mk: marker() };
-    F.pal.set(hex(s.leaf), 36); F.gp = F.pal.slice(); for (let k = 0; k < 9; k += 3) F.gp.set(hex(s.g), k); F.pal.set(hex(s.i === 3 ? '#c3d5e2' : s.i > 3 ? '#4a3f48' : '#a58b74'), 42); F.pal.set(hex(s.i === 3 ? '#93adc4' : s.i > 3 ? '#352c38' : '#7b675a'), 45);
+    const gaps = Object.keys(ROADS[i]).map(d => WAY[d]), sc = scenery(s.kind, 77+i*31, RAD, gaps); F = { i, s, rad: RAD, ...(from || arrive(i, Object.values(ROADS[i])[0])), w: 0, sc, ex: exits(i), road: road(gaps.map(([x, z]) => Array.from({ length: 26 }, (_, k) => { const t = k*.78, w = Math.sin(t*.52)*Math.min(1, t/3)*Math.max(0, 1-t/12)*1.1; return [x*t+z*w, z*t+x*w]; })), .8), ping: [0, 0, 99, 0], spots: [], npc: [], found: 0, pal: palette(['#fff','#fff','#fff','#fff','#fff','#fff','#fff','#fff','#fff',s.crystal]), gp: null, mk: marker() };
+    F.pal.set(hex(s.leaf), 36); F.gp = F.pal.slice(); for (let k = 0; k < 9; k += 3) F.gp.set(hex(s.g), k); F.rp = F.gp.slice(); for (let k = 0; k < 9; k++) F.rp[k] = s.i === 3 ? F.rp[k]*.86 : Math.min(1, F.rp[k]*(s.i > 3 ? 1.35 : 1.22)+.03); F.pal.set(hex(s.i === 3 ? '#c3d5e2' : s.i > 3 ? '#4a3f48' : '#a58b74'), 42); F.pal.set(hex(s.i === 3 ? '#93adc4' : s.i > 3 ? '#352c38' : '#7b675a'), 45);
     for (let k = 0; k < 5; k++) spot(); rivals(); follow(1);
   }
-  ui.innerHTML = `<div class="top"><button id="bk">‹ 村へ</button><b>${s.n}</b><span id="bn">🎒${S.bag.length}/${bagMax()}</span></div><p class="hint" id="ht">画面をなぞって歩く</p><div id="labs"></div><button id="pg" class="ping">📡<small>音波</small></button><button id="act" class="main act hide"></button><div id="stick" class="hide"><i></i></div>`;
-  $('#bk').onclick = () => { sound.tap(); base(); }; $('#pg').onclick = ping; $('#act').onclick = () => F?.near && !modal.className && act(F.near); F.near = null; labels();
+  ui.innerHTML = `<div class="top"><button id="bk">🏠 帰る</button><b>${s.n}</b><span id="bn">🎒${S.bag.length}/${bagMax()}</span></div><p class="hint" id="ht">画面をなぞって歩く</p><div id="labs"></div><button id="pg" class="ping">📡<small>音波</small></button><button id="act" class="main act hide"></button><div id="stick" class="hide"><i></i></div>`;
+  $('#bk').onclick = () => { sound.tap(); at.x = 0; at.z = 2.6; at.a = Math.PI; base(); }; $('#pg').onclick = ping; $('#act').onclick = () => F?.near && !modal.className && act(F.near); F.near = null; labels();
   await once('f'+i);
 }
 function free() { for (let k = 0; k < 60; k++) { const a = Math.random()*6.283, d = 3+Math.random()*(RAD-4), x = Math.cos(a)*d, z = Math.sin(a)*d; if (!F.sc.solid.some(q => Math.hypot(q[0]-x, q[1]-z) < 1.2+q[2]) && ![...F.spots, ...F.npc].some(q => Math.hypot(q.x-x, q.z-z) < 2.2)) return { x, z }; } return { x: 3, z: 3 }; }
@@ -146,7 +152,7 @@ function rivals() {
   F.npc = []; const s = F.s, i = F.i, u = (id, lv) => ({ id, lv, q: 70 }), some = n => s.pool.slice().sort(() => Math.random()-.5).slice(0, n);
   [0, 1].forEach(k => F.npc.push({ ...free(), a: Math.random()*6, name: D.RIVALS[i][k], label: D.RIVALS[i][k], per: 'r'+k, foes: some(Math.min(3, 1+k+i)).map(id => u(id, s.lv+k*2)), key: 'r'+i+k }));
   if (S.beat['r'+i+0] && !S.beat['m'+i] && !S.beat['b'+i]) F.npc.push({ ...free(), a: 0, name: i > 3 ? 'シジマ博士' : '無音堂の隊員', label: i > 3 ? '❗シジマ博士' : '❗無音堂', per: i > 3 ? 'shijima' : 'muon', wedge: 1, foes: some(Math.min(3, 2+i)).map(id => u(id, s.lv+2)), key: 'm'+i });
-  if (S.beat['b'+i] || S.beat['m'+i]) { const l = s.lv+4, b = [u(s.pool[0], l-2)]; if (i > 0) b.unshift(u(s.pool[3], l-1)); b.push(u(s.boss, l)); F.npc.push({ x: 0, z: -9, a: 0, name: D.get(s.boss).n, label: '👑 '+D.get(s.boss).n, foes: b, key: 'b'+i, boss: 1 }); } if (app.mode === 'field') labels();
+  if (S.beat['b'+i] || S.beat['m'+i]) { const l = s.lv+4, b = [u(s.pool[0], l-2)]; if (i > 0) b.unshift(u(s.pool[3], l-1)); b.push(u(s.boss, l)); F.npc.push({ x: 6.2, z: -6.6, a: -.5, name: D.get(s.boss).n, label: '👑 '+D.get(s.boss).n, foes: b, key: 'b'+i, boss: 1 }); } F.ex = exits(i); F.npc.push(...F.ex); if (app.mode === 'field') labels();
 }
 function ping() { if (!F || F.ping[3] > .05) return; sound.start(); sound.ping(); F.ping = [F.x, F.z, 0, .8]; }
 async function act(n) {
@@ -154,7 +160,7 @@ async function act(n) {
   if (n.foes) {
     const l = Math.max(...n.foes.map(f => f.lv)); const k = await dialog(n.boss ? `<h2>${n.name}</h2><p>${F.i === 5 ? '時のはてで目をさました、すべてのはじまりの恐竜。' : s6()+'の主が、しずかにこちらを見ている…'}</p><p>Lv${l} / ${n.foes.length}体</p>` : `<h2>${n.name}</h2><p>「いい恐竜だね。ひと勝負どう?」</p><p>Lv${l} / ${n.foes.length}体</p>`, ['勝負する!', 'あとで']); if (k || app.mode !== 'field') return; fight(n);
   } else { // 掘って岩をかばんに入れる
-    if (S.bag.length >= bagMax()) return dialog('<h2>かばんがいっぱい!</h2><p>村の工房で岩を削ろう。</p>', ['OK']).then(() => 0);
+    if (S.bag.length >= bagMax()) return dialog('<h2>かばんがいっぱい!</h2><p>街の工房で岩を削ろう。</p>', ['OK']).then(() => 0);
     F.spots.splice(F.spots.indexOf(n), 1); S.bag.push({ id: n.id, part: n.part, kind: n.kind, s: F.i }); spot(); progress('dig'); put(); F.dig = .5; sound.chip(); setTimeout(() => sound.chip(), 160); setTimeout(() => sound.found(), 330); navigator.vibrate?.(30); $('#bn').textContent = `🎒${S.bag.length}/${bagMax()}`; $('#ht').textContent = n.ph ? 'ふしぎな岩を手に入れた…!' : `${D.ROCK[n.kind][0]} ${D.ROCK[n.kind][1]}を手に入れた!`;
   }
 }
@@ -185,28 +191,30 @@ const item = (id, x, y, z, a, k, o = {}) => { const s = D.get(id), A = actors[id
 function follow(now) { // 先頭の恐竜がついてくる
   if (now || !F.pet) { F.pet = { x: F.x-Math.sin(F.a)*1.1+.5, z: F.z-Math.cos(F.a)*1.1, a: F.a, w: 0 }; return; } }
 function pet(dt) { const p = F.pet, dx = F.x-p.x, dz = F.z-p.z, l = Math.hypot(dx, dz), v = l > 1.15 ? Math.min(4.6, (l-1.15)*5) : 0; p.w += ((v > .3 ? 1 : 0)-p.w)*Math.min(1, dt*8); if (v) { p.x += dx/l*v*dt; p.z += dz/l*v*dt; let d = Math.atan2(dx, dz)-p.a; d = Math.atan2(Math.sin(d), Math.cos(d)); p.a += d*Math.min(1, dt*7); } for (const q of F.sc.solid) { const X = p.x-q[0], Z = p.z-q[1], m = Math.hypot(X, Z), r = q[2]+.3; if (m < r && m) { p.x = q[0]+X/m*r; p.z = q[1]+Z/m*r; } } }
-const pals = {}; const human = (k, x, z, a, o = {}) => { const d = T.PEOPLE[k], c = k === 'me' ? T.LOOKS[S.me?.c || 0] : d.c, id = k+c[2]; return { mesh: person(k, d), pal: pals[id] ||= personPal(c), time, outline: .006, shadow: true, m: M.trs(x, 0, z, a, 1.15, o.pitch || 0), ...o }; };
+const pals = {}; const human = (k, x, z, a, o = {}) => { const d = T.PEOPLE[k], mine = k === 'me', c = mine ? T.LOOKS[S.me?.c || 0] : d.c, h = mine ? T.HAIRS[S.me?.h || 0][0] : d.hair, id = k+c[2]; return { mesh: person(k+h, { ...d, hair: h, fringe: mine ? [0, 1, 1, 2][S.me?.h || 0] : d.fringe }), pal: pals[id] ||= personPal(c), face: [d.tall || 1, ...d.face], iris: hex(c[7]), time, outline: .0034, shadow: true, m: M.trs(x, 0, z, a, 1.08, o.pitch || 0), ...o }; };
 function stepField(dt) {
   let dx = 0, dz = 0; if (drag && !modal.className) { dx = drag.cx-drag.x; dz = drag.cy-drag.y; const l = Math.hypot(dx, dz), m = Math.min(1, l/55); const i = $('#stick i'); if (i && l) i.style.transform = `translate(${dx/l*m*34}px,${dz/l*m*34}px)`; if (l < 8) dx = dz = 0; else { dx = dx/l*m; dz = dz/l*m; } }
   const sp = Math.hypot(dx, dz); F.w += (sp-F.w)*Math.min(1, dt*10); if (sp > .05) { let d = Math.atan2(dx, dz)-F.a; d = Math.atan2(Math.sin(d), Math.cos(d)); F.a += d*Math.min(1, dt*9); F.x += dx*dt*3.4; F.z += dz*dt*3.4; }
-  for (const q of F.sc.solid) { const X = F.x-q[0], Z = F.z-q[1], l = Math.hypot(X, Z), r = q[2]+.24; if (l < r && l) { F.x = q[0]+X/l*r; F.z = q[1]+Z/l*r; } } const r = Math.hypot(F.x, F.z); if (r > RAD) { F.x *= RAD/r; F.z *= RAD/r; }
+  for (const q of F.sc.solid) { const X = F.x-q[0], Z = F.z-q[1], l = Math.hypot(X, Z), r = q[2]+.24; if (l < r && l) { F.x = q[0]+X/l*r; F.z = q[1]+Z/l*r; } } const r = Math.hypot(F.x, F.z); if (r > F.rad) { F.x *= F.rad/r; F.z *= F.rad/r; }
+  for (const q of F.ex) if (!app.move && Math.hypot(q.x-F.x, q.z-F.z) < 1.25) { if (shut(q.to)) { const [u, v] = WAY[q.d]; F.x -= u*.25; F.z -= v*.25; const h = $('#ht'); if (h) h.textContent = `🚧 この先は、${D.SITES[q.to-1].n}の主を倒すと通れる`; } else { travel(q.to); return; } }
   if (F.ping[3] > 0) { F.ping[2] += dt*7; F.ping[3] = Math.max(0, .8*(1-F.ping[2]/(5.5+(S.up.lens || 0)*3))); for (const q of F.spots) if (Math.abs(Math.hypot(q.x-F.ping[0], q.z-F.ping[1])-F.ping[2]) < .25 && q.on <= 14) { if (q.on <= 0) { sound.found(); const h = $('#ht'); if (h) h.textContent = q.ph ? 'ふしぎな反応がある…!' : '岩の反応だ! 近づいて掘ろう'; } q.on = 20; } }
-  let near = null; for (const q of F.spots) { q.on = Math.max(0, q.on-dt); if (q.on > 0 && Math.hypot(q.x-F.x, q.z-F.z) < 1.1) near = q; } for (const q of F.npc) if (Math.hypot(q.x-F.x, q.z-F.z) < (q.r || (q.boss ? 2.3 : 1.35)) && (!near || q.label)) near = q; pet(dt); F.dig = Math.max(0, (F.dig || 0)-dt); if (F.town) { at.x = F.x; at.z = F.z; at.a = F.a; }
+  let near = null; for (const q of F.spots) { q.on = Math.max(0, q.on-dt); if (q.on > 0 && Math.hypot(q.x-F.x, q.z-F.z) < 1.1) near = q; } for (const q of F.npc) if (!q.exit && Math.hypot(q.x-F.x, q.z-F.z) < (q.r || (q.boss ? 2.3 : 1.35)) && (!near || q.label)) near = q; pet(dt); F.dig = Math.max(0, (F.dig || 0)-dt); if (F.town) { at.x = F.x; at.z = F.z; at.a = F.a; }
   if (near !== F.near) { F.near = near; const b = $('#act'); if (b) { b.className = 'main act'+(near ? '' : ' hide'); if (near) b.textContent = near.btn ? near.btn : near.foes ? (near.boss ? '⚔ 主にいどむ' : '⚔ '+near.name) : '⛏ 掘る'; } }
 }
 function tags(cam) { // 人や店の名札を頭の上に出す
   const l = $('#labs'); if (!l || l.children.length !== F.npc.length) return; const W = innerWidth, H = innerHeight, vp = M.mul(M.persp(cam.fov, W/H, .05, 90), M.look(cam.eye, cam.at));
-  F.npc.forEach((q, i) => { const e = l.children[i], y = q.boss ? 1.5 : q.per ? .95 : 2.5, w = vp[3]*q.x+vp[7]*y+vp[11]*q.z+vp[15], x = (vp[0]*q.x+vp[4]*y+vp[8]*q.z+vp[12])/w, v = (vp[1]*q.x+vp[5]*y+vp[9]*q.z+vp[13])/w, on = w > .5 && Math.abs(x) < 1.1 && Math.abs(v) < .86 && Math.hypot(q.x-F.x, q.z-F.z) < 9; e.style.display = on ? '' : 'none'; if (on) e.style.transform = `translate(-50%,-100%) translate(${(x+1)/2*W}px,${(1-v)/2*H}px)`; });
+  F.npc.forEach((q, i) => { const e = l.children[i], y = q.boss ? 1.5 : q.per ? .98 : 1.75, w = vp[3]*q.x+vp[7]*y+vp[11]*q.z+vp[15], x = (vp[0]*q.x+vp[4]*y+vp[8]*q.z+vp[12])/w, v = (vp[1]*q.x+vp[5]*y+vp[9]*q.z+vp[13])/w, on = w > .5 && Math.abs(x) < 1.1 && Math.abs(v) < .86 && Math.hypot(q.x-F.x, q.z-F.z) < 9; e.style.display = on ? '' : 'none'; if (on) e.style.transform = `translate(-50%,-100%) translate(${(x+1)/2*W}px,${(1-v)/2*H}px)`; });
 }
 function draw(dt) {
   const env = { fog: hex(bgs(app.bg || 0).fog), range: [9, 19] }, its = [];
   if (app.mode === 'battle' && B) { const q = B.scene(dt); its.push({ mesh: floor, pal: F ? F.gp : fp, ground: 1, m: M.trs(0, 0, 0, 0, 1) }, ...q.items); if (B?.o.per) its.push(human(B.o.per, .9, -2.75, -.35)); its.push(human('me', -.98, .75, Math.PI-.5)); if (F) its.push({ mesh: F.sc.mesh, pal: F.pal, m: M.trs(0, 0, -19, 0, .75) }); env.range = [8, 24]; return R.draw(its, q.cam, env); }
   if (app.mode === 'field' && F) {
-    if (!modal.className) stepField(dt); its.push({ mesh: floor, pal: F.gp, ground: 1, m: M.trs(0, 0, 0, 0, 1) }, { mesh: F.sc.mesh, pal: F.pal, shadow: true, outline: .008, m: M.trs(0, 0, 0, 0, 1) }, human('me', F.x, F.z, F.a, { walk: F.w, pitch: F.dig ? Math.abs(Math.sin(F.dig*19))*.5 : 0 }), item(S.team[0], F.pet.x, 0, F.pet.z, F.pet.a, 1.15, { walk: F.pet.w }));
+    if (!modal.className) stepField(dt); its.push({ mesh: floor, pal: F.gp, ground: 1, m: M.trs(0, 0, 0, 0, 1) }, { mesh: F.road, pal: F.rp, ground: 1, m: M.trs(0, .012, 0, 0, 1) }, ...F.ex.map(q => ({ mesh: signpost(shut(q.to)), pal: F.pal, shadow: true, outline: .008, m: M.trs(q.x, 0, q.z, WAY[q.d][0] ? Math.PI/2 : 0, 1) })), { mesh: F.sc.mesh, pal: F.pal, shadow: true, outline: .008, m: M.trs(0, 0, 0, 0, 1) }, human('me', F.x, F.z, F.a, { walk: F.w, pitch: F.dig ? Math.abs(Math.sin(F.dig*19))*.5 : 0 }), item(S.team[0], F.pet.x, 0, F.pet.z, F.pet.a, 1.15, { walk: F.pet.w }));
     for (const q of F.spots) if (q.on > 0) { its.push({ mesh: F.mk, pal: q.ph ? markP : F.pal, outline: .008, m: M.trs(q.x, .04+Math.sin(time*3)*.04, q.z, time*1.6, .9) }); }
-    for (const q of F.npc) { const l = Math.hypot(q.x-F.x, q.z-F.z), k = q.boss ? D.get(q.foes.at(-1).id).scale*1.15 : 1.1; if (q.a !== undefined) { let d = (l < 3.2 ? Math.atan2(F.x-q.x, F.z-q.z) : q.a0 ?? q.a)-q.a; d = Math.atan2(Math.sin(d), Math.cos(d)); q.a += d*Math.min(1, dt*4); } if (l > 14) continue; if (q.per) its.push(human(q.per, q.x, q.z, q.a)); if (q.foes) its.push(item(q.boss ? q.foes.at(-1).id : q.foes[0].id, q.x+(q.boss ? 0 : .85), 0, q.z-(q.boss ? 0 : .35), q.a, k)); if (q.wedge) its.push({ mesh: F.mk, pal: wedP, outline: .01, shadow: true, m: M.trs(q.x-.7, 0, q.z-.3, 0, 1.5) }); }
+    for (const q of F.npc) { const l = Math.hypot(q.x-F.x, q.z-F.z), k = q.boss ? D.get(q.foes.at(-1).id).scale*1.15 : 1.1; if (q.a !== undefined) { let d = (l < 3.2 ? Math.atan2(F.x-q.x, F.z-q.z) : q.a0 ?? q.a)-q.a; d = Math.atan2(Math.sin(d), Math.cos(d)); q.a += d*Math.min(1, dt*4); } if (q.exit || l > 14) continue; if (q.per) its.push(human(q.per, q.x, q.z, q.a)); if (q.foes) its.push(item(q.boss ? q.foes.at(-1).id : q.foes[0].id, q.x+(q.boss ? 0 : .85), 0, q.z-(q.boss ? 0 : .35), q.a, k)); if (q.wedge) its.push({ mesh: F.mk, pal: wedP, outline: .01, shadow: true, m: M.trs(q.x-.7, 0, q.z-.3, 0, 1.5) }); }
     env.ping = F.ping; const cam = { eye: [F.x, 3.3, F.z+4.1], at: [F.x, .4, F.z-.7], fov: .82 }; R.draw(its, cam, env); return tags(cam);
   }
+  if (V?.portrait) { its.push({ mesh: floor, pal: F ? F.gp : fp, ground: 1, m: M.trs(0, 0, 0, 0, 1) }, human('me', 0, 0, Math.sin(time*.7)*.55)); return R.draw(its, { eye: [0, .66, 2.0], at: [0, .06, 0], fov: .72 }, env); }
   if (!V || app.mode === 'clean') return R.draw([], { eye: [0, 1, 3], at: [0, 0, 0] }, env);
   V.yaw += V.spin*dt; if (V.t !== undefined) V.t += dt; const L = V.list.length, f = V.white ? (V.done ? Math.max(0, 1-V.t*1.6) : Math.min(1, V.from ? V.t*.8 : 1)) : 0; const one = L === 1, k = one ? 1/Math.max(1, D.get(V.list[0]).scale*.8) : .9;
   its.push({ mesh: floor, pal: fp, ground: 1, m: M.trs(0, 0, 0, 0, 1) }); V.list.forEach((id, i) => { const q = i-(L-1)/2; its.push(item(id, q*.72+(V.hero && one ? .16 : 0), 0, -Math.abs(q)*.4-(V.hero && one ? .35 : 0), V.yaw+q*-.5, k*Math.min(1.25, D.get(id).scale), { flash: f })); });
@@ -216,4 +224,4 @@ let markP, wedP, bad = 0;
 function loop(t) { const dt = Math.min(.05, (t-last)/1000 || 0); last = t; time += dt; try { if (C) C.frame(dt); draw(dt); bad = 0; } catch (e) { console.error(e); if (++bad > 30) return fail(e); } requestAnimationFrame(loop); }
 function fail(e) { ui.innerHTML = `<div class="ttl"><h1>エラー</h1><p>${esc(e.message)}</p><button class="main" onclick="location.reload()">読み直す</button></div>`; }
 (async () => { try { R = new Renderer(cv); await loadSpino(); floor = ground(40); fp = palette(['#d2a878','#d2a878','#d2a878','#fff','#fff','#fff','#fff','#fff','#fff','#fff']); markP = palette(['#fff','#fff','#fff','#fff','#fff','#fff','#fff','#fff','#fff','#d38bff']); wedP = palette(['#fff','#fff','#fff','#fff','#fff','#fff','#fff','#fff','#fff','#4a4f78']); title(); requestAnimationFrame(loop); if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { console.error(e); fail(e); } })();
-if (location.hostname === 'localhost') window.__g = { get S() { return S; }, set S(v) { S = v; }, get F() { return F; }, get C() { return C; }, get B() { return B; }, app, base, field, detail, dex, team, D, act, put, shop, result, gate, quests, festival, T, get modal() { return modal.className; } };
+if (location.hostname === 'localhost') window.__g = { get S() { return S; }, set S(v) { S = v; }, get F() { return F; }, get C() { return C; }, get B() { return B; }, app, base, field, detail, dex, team, D, act, put, shop, result, travel, quests, festival, T, get modal() { return modal.className; } };

@@ -51,3 +51,7 @@ h1,h2,h3,p{margin:0}h2{font-size:20px;line-height:1.35}h3{font-size:15px;margin:
 .box input{font:inherit;font-size:18px;width:100%;padding:8px 12px;border:2.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text}.lk button{height:62px;min-width:0}.lk .sel{outline:4px solid var(--hot)}
 #labs span{position:absolute;left:0;top:0;white-space:nowrap;color:#fff;font-weight:700;font-size:13px;background:#33241fcc;border-radius:10px;padding:1px 9px}#labs .bs{background:#a8322b}.box .row button{flex:1 1 42%}
 .shop button{white-space:nowrap;flex:none}
+
+#fade{position:fixed;inset:0;background:#1c130f;opacity:0;pointer-events:none;transition:opacity .3s;z-index:5}#fade.on{opacity:1}
+.place{position:absolute;top:24%;left:0;right:0;text-align:center;font-size:32px;font-weight:700;color:var(--paper);-webkit-text-stroke:7px var(--line);paint-order:stroke fill;animation:pl 1.9s forwards}@keyframes pl{0%{opacity:0}18%,70%{opacity:1}100%{opacity:0}}
+#modal.low{align-items:flex-end;background:transparent;padding:0 0 env(safe-area-inset-bottom)}#modal.low .box{max-width:520px;border-radius:22px 22px 0 0;padding:14px 18px 18px;max-height:66%;overflow-y:auto}.low .lk button{height:48px;flex:1 1 20%!important}.low .row{margin-top:6px}.low .hr button{padding:6px 4px;font-size:13px}.hr .sel{background:#ffc04d}
