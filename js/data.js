@@ -1,0 +1,169 @@
+// 図鑑データ。恐竜を足すときは LIST に1行加える
+export const TYPES = { F: { n: 'マグマ', c: '#e2552f', win: 'G' }, G: { n: 'コケ', c: '#4c9a4a', win: 'W' }, W: { n: 'シズク', c: '#2f86c9', win: 'F' }, N: { n: 'ホシ', c: '#8a63d2', win: '' } };
+export const adv = (a, d) => TYPES[a].win === d ? 1.4 : TYPES[d].win === a ? .7 : a === 'N' && d !== 'N' ? 1.1 : 1;
+
+// 名前|体型|属性|レア度(1-3)|特徴
+const LIST = `
+ティラノ|ther|F|3|head:1.45,arm:.5,fat:1.15,mark:1
+アロ|ther|F|2|head:1.15,headhorn:.5,mark:0
+カルノタウルス|ther|F|2|headhorn:1.3,arm:.4,snout:.7,mark:2
+ケラトサウルス|ther|W|2|nosehorn:1.2,headhorn:.5,mohawk:.5,mark:3
+ディロフォ|ther|G|1|twin:1.3,fat:.8,head:.95,mark:1
+バリオニクス|ther|W|2|snout:1.7,claw:1.8,mark:3
+スコミムス|ther|W|2|snout:1.8,sail:.35,mark:0
+アクロカント|ther|G|3|sail:.55,head:1.3,fat:1.1,mark:1
+カルカロドン|ther|F|3|head:1.35,snout:1.3,fat:1.1,mark:2
+ギガノト|ther|G|3|head:1.4,fat:1.2,snout:1.2,mark:3
+メガロサウルス|ther|G|1|head:1.2,mark:0
+モノロフォ|ther|W|1|nosehorn:.7,snout:1.2,fat:.85,mark:3
+ヴェロキラプトル|ther|F|1|fat:.68,head:.8,claw:1.7,arm:1.4,mark:1
+デイノニクス|ther|G|1|fat:.75,head:.85,claw:1.9,arm:1.4,mohawk:.4,mark:3
+ユタラプトル|ther|W|2|fat:.9,head:.95,claw:2,arm:1.4,mark:1
+トロオドン|ther|W|1|fat:.6,head:.8,neck:.10,snout:.8,mark:2
+コンプソグナトゥス|ther|G|1|fat:.55,head:.7,neck:.09,mark:3
+テリジノ|ther|G|3|claw:4,arm:1.7,neck:.20,head:.65,fat:1.2,mark:0
+オヴィラプトル|duck|F|1|dome:.9,fat:.75,claw:1.2,neck:.12,mark:1
+ガリミムス|duck|G|1|fat:.65,neck:.20,head:.75,mark:0
+デイノケイルス|duck|W|3|sail:.4,arm:1.8,claw:2,fat:1.25,mark:3
+クリョロフォ|ther|W|2|twin:.8,mohawk:.4,mark:1
+マジュンガ|ther|F|2|snout:.6,headhorn:.3,fat:1.1,arm:.4,mark:2
+コンカヴェナトル|ther|F|2|sail:.3,claw:1.3,mark:3
+トリケラ|quad|G|2|frill:1.1,brow:1.2,nose:.8,mark:0
+スティラコ|quad|F|2|frill:1,nose:1.8,spike:3,mark:1
+カスモ|quad|W|2|frill:1.45,brow:.6,nose:.4,wave:1,mark:2
+ペンタケラ|quad|F|3|frill:1.5,brow:1.4,nose:.8,spike:1.2,mark:3
+プロトケラ|quad|G|1|frill:.75,fat:.85,mark:0
+セントロ|quad|W|1|frill:.9,nose:1.5,spike:.8,mark:3
+パキリノ|quad|F|2|frill:1,nose:.35,brow:.25,fat:1.2,spike:1.5,mark:2
+トロサウルス|quad|G|3|frill:1.6,brow:1.3,nose:.5,mark:1
+エイニオ|quad|G|2|frill:.9,nose:1.2,spike:2,brow:.2,mark:1
+コスモケラ|quad|W|3|frill:1.3,brow:1,nose:.6,spike:2.2,wave:1,mark:2
+ステゴ|quad|G|2|plates:1.2,tailspike:1.2,head:.75,tall:1.15,mark:0
+ケントロ|quad|F|1|plates:.7,tailspike:1.7,head:.75,mark:1
+ファヤンゴ|quad|W|1|plates:.8,tailspike:.9,head:.8,pn:10,mark:3
+トゥオジャンゴ|quad|F|2|plates:1.05,tailspike:1.4,head:.75,pn:10,mark:2
+ミラガイア|quad|W|2|plates:.85,tailspike:1,neck:1.4,head:.7,pn:11,mark:1
+レクソヴィ|quad|G|1|plates:.6,tailspike:2,head:.75,mark:2
+アンキロ|quad|F|2|armor:1,club:1.2,fat:1.2,tall:.8,mark:0
+エウオプロ|quad|G|2|armor:1.4,club:1.1,fat:1.15,tall:.8,mark:2
+サイカニア|quad|W|2|armor:1.8,club:1,fat:1.1,tall:.8,mark:3
+ピナコ|quad|F|1|armor:.7,club:.9,tall:.8,mark:1
+ガストニア|quad|G|2|armor:2.4,fat:1.1,tall:.8,mark:0
+エドモントニア|quad|W|1|armor:1.6,fat:1.1,tall:.85,mark:1
+ポラカントゥス|quad|F|1|armor:2,tall:.8,mark:2
+ノドサウルス|quad|G|1|armor:.5,fat:1.1,tall:.85,mark:3
+アマルガ|long|W|2|spines:1.8,fat:.85,neck:.8,mark:1
+ブラキオ|long|G|3|neck:1.35,fat:1.15,dome:1,hip:.31,mark:0
+アパト|long|W|2|fat:1.2,neck:1,mark:3
+ディプロドクス|long|G|2|fat:.8,neck:1.15,tail:.8,spines:.4,mark:1
+カマラ|long|F|1|neck:.75,fat:1.1,head:1.35,mark:2
+サルタ|long|F|2|neck:.7,fat:1.2,spines:.6,mark:2
+マメンチ|long|G|2|neck:1.8,fat:.85,mark:3
+アルゼンチノ|long|F|3|neck:1.25,fat:1.4,hip:.31,mark:0
+シュノ|long|W|1|neck:.8,fat:.95,mark:1
+ニジェール|long|W|1|neck:.65,fat:.9,sail:.35,head:1.3,mark:3
+オウラノ|duck|F|2|sail:.6,mark:1
+パラサウロロフス|duck|G|2|crest:1.3,mark:3
+コリト|duck|W|1|dome:1.7,mark:1
+ランベオ|duck|F|1|dome:1.2,crest:.5,mark:2
+エドモント|duck|G|1|fat:1.1,mark:0
+マイア|duck|W|1|dome:.5,mark:2
+イグアノドン|duck|G|1|claw:1.8,fat:1.1,mark:3
+パキケファロ|duck|F|2|dome:1.9,fat:.8,head:1,mohawk:.25,mark:0
+スティギモロク|duck|W|2|dome:1.5,headhorn:1.1,fat:.75,mark:1
+プテラノドン|wing|W|2|crest:1.5,mark:0
+ケツァルコアトルス|wing|F|3|span:1.3,snout:1.7,crest:.5,head:1.2,mark:1
+ランフォリンクス|wing|G|1|span:.8,fat:.8,snout:.8,mark:3
+ディモルフォドン|wing|F|1|span:.8,head:1.5,snout:.4,mark:2
+タペジャラ|wing|G|2|crest:2.2,span:.95,mark:1
+エラスモ|swim|W|2|neck:1.6,head:.75,mark:0
+プレシオ|swim|W|1|neck:1.1,head:.8,mark:3
+モササウルス|swim|F|3|neck:.15,head:1.7,snout:1.5,fat:1.1,mark:1
+クロノ|swim|G|2|neck:.1,head:1.6,snout:1.6,mark:2
+イクチオ|swim|G|1|neck:.05,head:1.1,snout:1.8,sail:.5,mark:0`.trim().split('\n');
+
+// 腹,体,背,帆1,帆2,帆3,目,甲,ツノ,結晶
+const PAL = [
+  ['#f3dfb4','#c8502f','#5a2430','#ffcf5a','#f08a35','#8f2f37','#ffc93c','#8a5a44','#ead9b0','#ff9d4d'],
+  ['#f6e6c0','#e08a35','#6b3b2a','#fbe08a','#d9603a','#5e2f3a','#7ad04a','#a3643b','#f0dcae','#ffd166'],
+  ['#e9d8c4','#8f3b4a','#33222f','#f2a65a','#c8504f','#52283c','#ffd23f','#6d4a4c','#e8d2b2','#ff6b6b'],
+  ['#f8e9b8','#d9a62e','#4b4036','#ff8c42','#c94f3d','#6a2d3b','#e4572e','#8c7240','#fff0cf','#ffb703'],
+  ['#efe0c8','#b5653a','#40322f','#79c7a4','#3f8f86','#2d4f5a','#ffe066','#7c5a45','#e6d3b0','#ffa552'],
+  ['#e8efc5','#6a9a3b','#2f4d33','#f4d35e','#d98e32','#7a4a2c','#ff8c42','#7a7a45','#efe3bd','#a7e34b'],
+  ['#f2ecc8','#3f8f63','#1f4a44','#f7b267','#e0704a','#7d3444','#ffd166','#5f7f5c','#f0e2b8','#7bf1a8'],
+  ['#eee6cf','#9aa644','#55502e','#c65f86','#8d3f73','#4a2850','#e94f37','#8b8150','#eadfbd','#d4e157'],
+  ['#dff0d8','#4fae8c','#4a3a63','#f3e37c','#7bc47f','#3a7a6a','#ff7b54','#6a8f7d','#f2ead0','#64dfdf'],
+  ['#f4e8cf','#7d8f55','#3a3a30','#e8a5a0','#b9596a','#64324a','#8ce04a','#6e6a4e','#ede0bf','#c5e86c'],
+  ['#e6f1ee','#3f93b5','#274466','#ffd9a0','#ee8f6a','#9a4662','#ffcb47','#5f8299','#f3ead2','#7fe3ff'],
+  ['#f1ead9','#5d79b8','#34305c','#a8e0d1','#4fa3a5','#2f5f73','#ff9f1c','#7480a0','#efe3c6','#9db4ff'],
+  ['#e4efe4','#2f8f97','#23424f','#ffb4a2','#d9667b','#733b63','#ffe14d','#567f83','#f0e5c9','#5ce1e6'],
+  ['#f5e6e8','#7a68ae','#3b2c58','#ffd670','#e07a5f','#8a3b52','#9be564','#7d6e94','#f1e4cc','#c8a2ff'],
+  ['#e9eef2','#8296a8','#38465a','#f28f79','#c44f5c','#5b2a45','#ffc857','#8a94a0','#f2ead6','#b8e1ff'],
+];
+const pal = (t, i) => PAL[{ F: 0, G: 5, W: 10 }[t] + i%5];
+const po = s => { const o = {}; s.split(',').forEach(x => { const [k, v] = x.split(':'); o[k] = +v; }); return o; };
+
+export const DINOS = [];
+const ST = { ther: [104, 29, 18], duck: [116, 24, 20], quad: [126, 23, 26], long: [150, 22, 20], wing: [96, 28, 17], swim: [112, 26, 20], spino: [116, 27, 20] };
+const add = d => { d.no = DINOS.length+1; d.id = 'd'+d.no; const b = ST[d.plan], m = d.mul || 1; d.hp = Math.round(b[0]*m); d.atk = Math.round(b[1]*m); d.def = Math.round(b[2]*m); d.scale = d.scale || 1; DINOS.push(d); return d; };
+// 作者オリジナルの相棒
+add({ n: 'スピノ', plan: 'spino', type: 'W', rare: 3, mark: 1, mul: 1.06, kind: 'n', c: ['#f4e6c3','#1f9c8f','#2b2f52','#ffd27a','#f0783c','#a5304b','#ffb52e','#4f7f86','#efe0bb','#6ff0dc'] });
+const cnt = { F: 0, G: 0, W: 0 };
+for (const l of LIST) { const [n, plan, type, r, s] = l.split('|'), o = po(s); add({ n, plan, type, rare: +r, o, mark: o.mark, mul: .92+r*.05, c: pal(type, cnt[type]++), kind: 'n' }); }
+export const byName = n => DINOS.find(d => d.n === n);
+
+// 進化: 「こはく」とレベルで姿が変わる
+const EVO = [['スピノ','スピノガイア',{}],['ティラノ','ティラノゴウカ',{ crystal: 1, headhorn: .8, mohawk: .8 }],['トリケラ','トリケラジュカイ',{ crystal: 1, spike: 2, brow: 1.7 }],['ステゴ','ステゴリンネ',{ plates: 1.6, tailspike: 2, crystal: .7 }],['アンキロ','アンキロヨウガン',{ armor: 2.6, club: 1.7, crystal: .7 }],['ブラキオ','ブラキオセンジュ',{ spines: 1.4, crystal: 1.2 }],['ヴェロキラプトル','ラプトルシデン',{ mohawk: 1, claw: 2.6, crystal: .7, fat: .78 }],['プテラノドン','プテラアマツ',{ crest: 2.4, span: 1.3, crystal: .6 }],['モササウルス','モササウズシオ',{ sail: 1.3, crystal: 1 }],['パラサウロロフス','パラサウコダマ',{ crest: 2.1, crystal: .8, mohawk: .4 }],['アロ','アロカグツチ',{ headhorn: 1.5, mohawk: .7, crystal: .9 }],['アマルガ','アマルガミナモ',{ spines: 3, crystal: .9 }],['テリジノ','テリジノカマイタチ',{ claw: 5.5, mohawk: .7, crystal: .8 }],['エラスモ','エラスモシンカイ',{ sail: 1.1, crystal: 1 }]];
+const deep = c => { const c2 = c.slice(); c2[1] = c[2]; c2[2] = c[1]; c2[7] = c[9]; c2[8] = '#fff3c4'; return c2; };
+for (const [from, n, x] of EVO) { const b = byName(from); const d = add({ n, plan: b.plan, type: b.type, rare: 4, o: { ...b.o, ...x }, mark: b.mark, mul: (b.mul)*1.24, c: deep(b.c), kind: 'e', stage: 1, scale: 1.12, from: b.id, glow: .25 }); b.evo = d.id; }
+
+// エリアの主(ボス)・ラスボス・幻
+const B = (n, plan, type, o, c, x = {}) => add({ n, plan, type, rare: 5, o, mark: o.mark ?? 1, mul: 1.3, c, kind: 'b', scale: 1.4, glow: .3, ...x });
+export const BOSS = [
+  B('ガンセキドウジ', 'quad', 'G', { armor: 2.2, club: 1.8, fat: 1.35, crystal: 1, mark: 2 }, ['#d9c7a3','#8a7355','#3f352e','#e0b050','#a86a3a','#4f3a35','#ff5d3a','#6b5b4c','#f2e2bd','#ffb347']),
+  B('ヌマノオオヌシ', 'swim', 'W', { neck: .3, head: 1.8, snout: 1.4, sail: 1.2, fat: 1.25, crystal: .8, mark: 2 }, ['#cfe0c0','#3e6b5c','#1d2f3a','#c9e265','#6aa84f','#2b5d50','#f9e547','#48685c','#e7e3bf','#9dff70']),
+  B('モリノツカサ', 'quad', 'G', { frill: 1.7, brow: 2, nose: 1.4, spike: 3, wave: 1, plates: .6, fat: 1.2, mark: 3 }, ['#efe7bd','#54823c','#28402c','#ffdf80','#e58a3c','#87403a','#ff9340','#6f7f49','#fff1c9','#8ff27a']),
+  B('ヒョウガノツバサ', 'wing', 'W', { span: 1.5, crest: 2, head: 1.3, crystal: 1.2, mark: 0 }, ['#f2fbff','#8fc3dd','#3d5f8a','#dff7ff','#8ecbe8','#4b7fb5','#ff7aa8','#a9c9dc','#ffffff','#b5f3ff']),
+  B('カザンノミカド', 'ther', 'F', { head: 1.6, fat: 1.35, headhorn: 1.8, mohawk: 1.3, crystal: 1.2, arm: .9, mark: 1 }, ['#ffb35a','#5b2a2c','#1f1518','#ffd23f','#ff7a29','#a81f24','#fff04d','#3a2526','#ffd9a0','#ff5a1f']),
+];
+export const LAST = B('ソウセイノコア', 'ther', 'N', { head: 1.5, fat: 1.3, headhorn: 2, neck: .12, claw: 2.2, arm: 1.5, sail: .8, crystal: 1.6, halo: 1, wings: 1, mark: 1 }, ['#f5d6ff','#2b2350','#0f0c22','#7df9ff','#b05cff','#ff5fa8','#7df9ff','#4a3d80','#fff6d8','#9be8ff'], { kind: 'l', mul: 1.55, scale: 1.7, glow: .6 });
+const P = (n, plan, type, o, c) => add({ n, plan, type, rare: 5, o: { crystal: .7, ...o }, mark: o.mark ?? 0, mul: 1.28, c, kind: 'p', scale: 1.1, glow: .5 });
+export const PHANTOM = [
+  P('オボロヅキ', 'ther', 'N', { fat: .8, neck: .10, mohawk: 1.2, claw: 2, mark: 3 }, ['#fdf6ff','#c9c2ee','#6a62a8','#fff','#cdb9ff','#8a7ad6','#ff7ad1','#b7b0e0','#fffbe6','#e0c8ff']),
+  P('アサギリ', 'long', 'W', { neck: 1.6, fat: .8, spines: 1.6 }, ['#ffffff','#bfe9e4','#5fa9b8','#fff','#a6e3e9','#5fa8d3','#ff9e6d','#a5cfd2','#fffbe6','#c8fff4']),
+  P('コガネムスビ', 'quad', 'G', { frill: 1.4, brow: 1.8, nose: 1, wave: 1, mark: 1 }, ['#fffbe0','#f0c93d','#b0702a','#fff3a8','#ffce3a','#d98324','#4fd1c5','#d3a53a','#fffdf0','#fff27a']),
+  P('シラユキ', 'wing', 'W', { span: 1.3, crest: 1.8 }, ['#ffffff','#eef6ff','#9cc3ea','#ffffff','#d6e9ff','#8fb6e8','#e4405f','#d5e4f5','#ffffff','#cfeaff']),
+  P('ホムラダマ', 'swim', 'F', { neck: .9, sail: 1.4, mark: 1 }, ['#fff0c2','#ff8a5c','#c2304a','#ffe66d','#ff8f3f','#e0344f','#35e0c0','#e87a55','#fff7dc','#ffd24d']),
+  P('ヨルノトバリ', 'ther', 'N', { snout: 1.6, sail: 1, wings: .8, headhorn: 1.2, mark: 2 }, ['#8c7bd0','#241f3d','#0d0b1a','#ff6ad5','#7a3ff2','#241f6d','#ff3d7f','#3a3260','#e9e0ff','#ff8df0']),
+];
+export const get = id => DINOS[+id.slice(1)-1];
+
+// わざ: 必要な熱・威力・効果
+const SK = {
+  ther: [['かみつく',2,17],['きりさくツメ',4,32,'down'],['大あごクラッシュ',7,60]], duck: [['しっぽビンタ',2,16],['はげましの歌',4,14,'heal'],['大地ダッシュ',6,50]],
+  quad: [['ずつき',2,16],['いわのかまえ',3,12,'guard'],['突進ストーム',7,58]], long: [['ふみつけ',2,16],['地ひびき',4,28,'cool'],['大樹おとし',7,58]],
+  wing: [['ついばむ',2,17],['風きりばね',4,30,'cool'],['急降下ダイブ',6,52]], swim: [['ひれアタック',2,16],['うずしおブレス',4,30,'down'],['深海バイト',7,59]],
+  spino: [['ながアゴ',2,17],['帆のかまえ',3,14,'guard'],['地層スプラッシュ',7,62]],
+};
+export const FX = { heal: '回復', guard: '次のダメージ半減', down: '相手の防御ダウン', cool: '相手の熱−2', drain: '吸収' };
+export function skills(sp) {
+  const s = SK[sp.plan].map(([n, c, p, e]) => ({ n, c, p, e }));
+  if (sp.kind === 'e') s[2] = { n: '真・'+s[2].n, c: 7, p: 72, e: s[2].e }; if (sp.kind === 'p') s[1] = { n: 'まぼろしの光', c: 4, p: 28, e: 'drain' };
+  if (sp.kind === 'b') s[2] = { n: '主のいかり', c: 7, p: 66 }; if (sp.kind === 'l') { s[1] = { n: '星をのむ', c: 4, p: 30, e: 'drain' }; s[2] = { n: '創世のひかり', c: 8, p: 78 }; }
+  return s;
+}
+export const stat = u => { const s = get(u.id), k = (1+.09*(u.lv-1))*(.9+.2*(u.q||60)/100); return { hp: Math.round(s.hp*k), atk: s.atk*k, def: s.def*k }; };
+export const xpNeed = lv => 18+lv*14;
+export const EVO_LV = 8, MAX_LV = 40;
+
+// エリア。出てくる恐竜は番号順に自動で割りふる
+const N = DINOS.filter(d => d.kind === 'n' && d.plan !== 'spino');
+export const SITES = [
+  { n: '赤岩の谷', lv: 2, sky: ['#f6b26b','#fbe3b5'], fog: '#fbe3b5', g: '#cf9560', leaf: '#8a9a48', kind: { tree: .25, palm: 1 }, t: 'まずはここから。かわいた大地にねむる化石をさがそう。' },
+  { n: '霧の大沼', lv: 7, sky: ['#7fb0a8','#d5e6d6'], fog: '#cfe2d4', g: '#6f8f62', leaf: '#4b7f55', kind: { tree: .6, palm: 1 }, t: '水辺の恐竜が多く見つかる、しめった沼地。' },
+  { n: '太古の森', lv: 12, sky: ['#69b3e0','#d9efc9'], fog: '#cfe8c4', g: '#6da34d', leaf: '#3f8f4a', kind: { tree: .8 }, t: '巨木がならぶ森。草食恐竜の楽園だった場所。' },
+  { n: '氷晶の雪原', lv: 17, sky: ['#7ea6dc','#eaf4fb'], fog: '#e6f1fa', g: '#dce9f2', leaf: '#8fb7b5', kind: { tree: .35, crystal: .3 }, t: '氷の下に、強い恐竜がねむっている。' },
+  { n: '紅蓮の火口', lv: 22, sky: ['#5b2338','#e8763f'], fog: '#b9553c', g: '#6b4038', leaf: '#5d4a3a', kind: { crystal: .35 }, t: '燃える大地。五つ目の主が待つ。' },
+  { n: '創世のはざま', lv: 28, sky: ['#120e2e','#6a4aa8'], fog: '#5a4596', g: '#4a3f78', leaf: '#6f5fc0', kind: { crystal: .7 }, t: '主たちの力でひらいた、時のはて。' },
+].map((s, i) => ({ ...s, i, crystal: ['#ffb347','#9dff70','#8ff27a','#b5f3ff','#ff5a1f','#9be8ff'][i], pool: i < 5 ? N.filter((d, k) => d.rare === 3 ? k%3+2 === i : k%5 === i).map(d => d.id) : N.filter(d => d.rare === 3).map(d => d.id), boss: (i < 5 ? BOSS[i] : LAST).id, phantom: PHANTOM[i].id }));
+export const RIVALS = [['化石好きのナギ','掘り師のドウザン'],['沼番のミズハ','長ぐつのロク'],['森の案内人コノハ','木こりのタツキ'],['雪かきのフブキ','氷の学者レイ'],['火口守のアカネ','鍛冶屋のゲンテツ'],['時の番人トワ','影のスミ']];
