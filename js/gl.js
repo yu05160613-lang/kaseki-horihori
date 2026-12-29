@@ -101,7 +101,7 @@ void main(){
       c = mix(c,v_b*vec3(.86,.68,.66),smoothstep(1.,.5,length((q-vec2(.012,-.375))/vec2(.030,.022))));
     }
   } else if (u_face.x>0. && k>9.5 && k<10.5) { float g = v_o.y/u_face.x-.611+.012*sin(atan(v_o.x,v_o.z)*9.); c += v_b*.45*smoothstep(.012,.004,abs(g))*smoothstep(.1,.5,d)*step(abs(v_o.x),.158); }
-  if (u_tex>.5) { c = texture2D(u_tx,v_d).rgb; c *= mix(vec3(.80,.74,.82),vec3(1.02),smoothstep(-.16,.02,d)); } // 作者の絵を貼ったモデル
+  if (u_tex>.5) { c = texture2D(u_tx,v_d).rgb; c *= mix(mix(vec3(.80,.74,.82),vec3(.95,.92,.93),smoothstep(.405,.425,v_o.y)),vec3(1.02),smoothstep(-.16,.02,d)); if (v_o.y>.405 && v_o.z>.03) c = texture2D(u_tx,v_d).rgb*1.01; } // 作者の絵を貼ったモデル
   c = mix(c,vec3(1.),u_flash);
   gl_FragColor = vec4(mix(c,u_fog,fog),u_alpha);
 }`;
