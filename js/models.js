@@ -278,7 +278,7 @@ async function artModel(name, o) { // 絵を貼ったモデル: 位置・絵の�
     d[i*8+7] = dv.getUint16(o+8, true)/65535; }
   return [{ data: d, n, ...o }, img];
 }
-export async function loadHero() { [heroM, heroImg] = await artModel('hero', { hip: .25, quad: 3 }); await loadMimi(); }
+export async function loadHero() { [heroM, heroImg] = await artModel('hero', { hip: .36, quad: 5 }); await loadMimi(); }
 // ミミ: 作者のイラストを部品ごとに切り出して立体にしたもの。顔の絵を差しかえて表情を変える
 export async function loadMimi() { const [m, img] = await artModel('mimi', { hip: .37, quad: 5 }); mimiM = m; mimiT = { img, kind: 3 }; }
 export async function loadMimiOld() { const [mesh, img] = await artModel('mimi-old', { hip: .30, quad: 4 }); return { mesh, tex: { img, kind: 2 } }; } // 比較用: 1つ前のモデル
@@ -288,12 +288,12 @@ const shut = t => Math.sin(t*1.15+1) > .986; // まばたき
 export function mimi(ex = 'normal', time = 0) { const k = Math.max(0, FACES.indexOf(ex)); return { mesh: mimiM, tex: mimiT, fo: [k*218/2048, shut(time) ? 304/2048 : 0] }; }
 export function mimiOld(old, ex = 'smile', time = 0) { let k = Math.max(0, FACES.indexOf(ex)); if (shut(time)) k = [7, 6, 8, 9, 10, 11][k]; return { ...old, fo: [(k%7-1)*276/2048, Math.floor(k/7)*276/2048] }; }
 export const HERO_COLORS = [null, [52, 158, 138], [196, 52, 78], [122, 92, 190]]; // null=設定画どおり
-export function hero(k = 0) {
-  if (!heroT[k]) { const c = document.createElement('canvas'); c.width = c.height = 2048; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(heroImg, 0, 0);
-    const to = HERO_COLORS[k]; if (to) { const y0 = 335, h = 900, im = g.getImageData(0, y0, 2048, h), a = im.data; for (let i = 0; i < a.length; i += 4) { const R = a[i], G = a[i+1], B = a[i+2], s = (R-B)/(R+1); if (R > 120 && s > .60 && G < R*.72 && G > R*.28) { const l = R/249, m = Math.min(1, (s-.60)/.10); for (let e = 0; e < 3; e++) a[i+e] += (Math.min(255, to[e]*l)-a[i+e])*m; } } g.putImageData(im, 0, y0); }
-    heroT[k] = { img: c }; }
-  return { mesh: heroM, tex: heroT[k] };
-}
+const recolor = (img, to, sat, y0 = 0, h = 2048) => { // 服のオレンジだけを選んだ色に替える
+  const c = document.createElement('canvas'); c.width = c.height = 2048; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); if (!to) return c;
+  const im = g.getImageData(0, y0, 2048, h), a = im.data; for (let i = 0; i < a.length; i += 4) { const R = a[i], G = a[i+1], B = a[i+2], s = (R-B)/(R+1); if (R > 120 && s > sat && G < R*.72 && G > R*.28) { const l = R/249, m = Math.min(1, (s-sat)/.08); for (let e = 0; e < 3; e++) a[i+e] += (Math.min(255, to[e]*l)-a[i+e])*m; } } g.putImageData(im, 0, y0); return c;
+};
+export function hero(k = 0, time = 0) { return { mesh: heroM, tex: heroT[k] ||= { img: recolor(heroImg, HERO_COLORS[k], .79), kind: 3 }, fo: [shut(time) ? 222/2048 : 0, 0] }; }
+export async function loadHeroOld() { const [mesh, img] = await artModel('hero-old', { hip: .25, quad: 3 }), t = {}; return k => ({ mesh, tex: t[k] ||= { img: recolor(img, HERO_COLORS[k], .60, 335, 900) } }); } // 比較用: 1つ前の主人公
 let pick = null; export function pickaxe() { if (pick) return pick; const b = new Builder(); b.tube([[0, 0, 0, .013], [0, .22, 0, .012], [0, .44, 0, .014]], 11, 10, 2); b.tube([[0, .40, -.20, .003], [0, .432, -.11, .016], [0, .445, 0, .024], [0, .432, .11, .016], [0, .39, .21, .003]], 14, 10, 4); b.tube([[0, .405, 0, .019], [0, .475, 0, .019]], 15, 10, 1); return pick = b.done(); }
 // ミミの服: 石色のチュニック、巻いた短パン、くしゅくしゅの靴下、ひもの長靴、アンモナイトの化石
 function ammonite(b, x, y, z, r) { b.ball([x, y, z], [r, r, r*.5], 7); const P = []; for (let i = 0; i <= 30; i++) { const a = i/30*Math.PI*4.4, q = r*(.90-.80*i/30); P.push([x+Math.cos(a)*q, y+Math.sin(a)*q, z+r*(.28+.26*i/30), r*(.075-.035*i/30)]); } b.ref = [0, 0, 1]; b.tube(P, 14, 6, 1); for (let i = 0; i < 16; i++) { const a = i/16*6.283; b.tube([[x+Math.cos(a)*r*.55, y+Math.sin(a)*r*.55, z+r*.40, r*.07], [x+Math.cos(a)*r*.88, y+Math.sin(a)*r*.88, z+r*.24, r*.11], [x+Math.cos(a)*r*1.0, y+Math.sin(a)*r*1.0, z, r*.12]], 7, 7, 2); } b.ref = null; }
