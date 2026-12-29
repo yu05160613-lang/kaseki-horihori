@@ -24,7 +24,8 @@ void main(){
     if (hip > 0.) {
       p.x += sin(t*2.1 + p.z*5.)*.045*smoothstep(-.08,-.5,p.z);
       p.y += sin(t*2.2)*.007*smoothstep(hip*.5,hip*1.2,p.y) + sin(t*1.7)*.010*smoothstep(.2,.5,p.z);
-      if (u_an.w > 1.5) { float ar = smoothstep(.088,.112,abs(p.x))*smoothstep(.40,.24,p.y)*step(p.y,.41); p.z -= sin(t*9.+(p.x>0.?3.1416:0.))*w*.10*ar; }
+      if (u_an.w > 2.5) { float ar = smoothstep(.0,.010,abs(p.x)-.106-max(0.,.30-p.y)*.20)*clamp((.385-p.y)/.18,0.,1.)*step(.165,p.y); p.z -= sin(t*9.+(p.x>0.?3.1416:0.))*w*.10*ar; }
+      else if (u_an.w > 1.5) { float ar = smoothstep(.088,.112,abs(p.x))*smoothstep(.40,.24,p.y)*step(p.y,.41); p.z -= sin(t*9.+(p.x>0.?3.1416:0.))*w*.10*ar; }
       float leg = (1.-smoothstep(hip*.4,hip,p.y))*smoothstep(.02,.055,abs(p.x));
       float ph = t*9. + (p.x>0.?3.1416:0.) + (p.z>.1&&u_an.w<1.5?3.1416*u_an.w:0.);
       p.z += sin(ph)*w*.09*leg; p.y += max(0.,cos(ph))*w*.045*leg + abs(sin(t*9.))*w*.012;
@@ -44,7 +45,7 @@ void main(){
 }`;
 const FS = `
 precision highp float;
-uniform float u_ol, u_sh, u_gr, u_mark, u_alpha, u_flash; uniform vec3 u_eye, u_fog, u_glow; uniform vec2 u_fr; uniform vec4 u_ping, u_an, u_face; uniform vec3 u_iris;
+uniform float u_ol, u_sh, u_gr, u_mark, u_alpha, u_flash; uniform vec3 u_eye, u_fog, u_glow; uniform vec2 u_fr; uniform vec4 u_ping, u_an, u_face; uniform vec3 u_iris; uniform float u_tex; uniform sampler2D u_tx;
 varying vec3 v_a, v_b, v_c, v_n, v_o, v_w; varying vec2 v_d;
 float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float no(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
@@ -100,6 +101,7 @@ void main(){
       c = mix(c,v_b*vec3(.86,.68,.66),smoothstep(1.,.5,length((q-vec2(.012,-.375))/vec2(.030,.022))));
     }
   } else if (u_face.x>0. && k>9.5 && k<10.5) { float g = v_o.y/u_face.x-.611+.012*sin(atan(v_o.x,v_o.z)*9.); c += v_b*.45*smoothstep(.012,.004,abs(g))*smoothstep(.1,.5,d)*step(abs(v_o.x),.158); }
+  if (u_tex>.5) { c = texture2D(u_tx,v_d).rgb; c *= mix(vec3(.80,.74,.82),vec3(1.02),smoothstep(-.16,.02,d)); } // 作者の絵を貼ったモデル
   c = mix(c,vec3(1.),u_flash);
   gl_FragColor = vec4(mix(c,u_fog,fog),u_alpha);
 }`;
@@ -117,7 +119,7 @@ export class Renderer {
     const gl = this.gl, sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS));
     ['a_p', 'a_n', 'a_d'].forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p); gl.useProgram(p);
-    this.u = {}; for (const n of ['vp','m','an','ol','sh','gr','pal','mark','alpha','flash','eye','fog','glow','fr','ping','face','iris']) this.u[n] = gl.getUniformLocation(p, 'u_'+n);
+    this.u = {}; for (const n of ['vp','m','an','ol','sh','gr','pal','mark','alpha','flash','eye','fog','glow','fr','ping','face','iris','tex','tx']) this.u[n] = gl.getUniformLocation(p, 'u_'+n);
     gl.enable(gl.DEPTH_TEST); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     [0, 1, 2].forEach(i => gl.enableVertexAttribArray(i));
   }
@@ -131,6 +133,11 @@ export class Renderer {
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buf);
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 32, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 32, 12); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 32, 24);
   }
+  bindTex(t) { // t: {img, gen, id} ふちどりのちらつきを防ぐため縮小版も作る
+    const gl = this.gl; gl.activeTexture(gl.TEXTURE0);
+    if (t.gen !== this.gen) { t.id = gl.createTexture(); t.gen = this.gen; gl.bindTexture(gl.TEXTURE_2D, t.id); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, t.img); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
+    else gl.bindTexture(gl.TEXTURE_2D, t.id);
+  }
   free(mesh) { if (mesh.gen === this.gen) this.gl.deleteBuffer(mesh.buf); mesh.gen = 0; }
   // items: {mesh, pal, m, time, walk, mark, glow, alpha, flash, outline, shadow, ground}
   draw(items, cam, env) {
@@ -143,7 +150,7 @@ export class Renderer {
       this.bind(it.mesh); gl.uniformMatrix4fv(u.m, false, it.m); gl.uniform3fv(u.pal, it.pal);
       gl.uniform4f(u.an, it.time || 0, it.walk || 0, it.mesh.hip || 0, it.mesh.quad || 0);
       gl.uniform1f(u.mark, it.mark || 0); gl.uniform1f(u.alpha, it.alpha ?? 1); gl.uniform1f(u.flash, it.flash || 0); gl.uniform3fv(u.glow, it.glow || [0, 0, 0]);
-      gl.uniform4fv(u.face, it.face || [0, 0, 0, 0]); gl.uniform3fv(u.iris, it.iris || [0, 0, 0]); gl.uniform1f(u.gr, it.ground ? 1 : 0); gl.uniform1f(u.sh, 0); gl.uniform1f(u.ol, 0);
+      gl.uniform1f(u.tex, it.tex ? 1 : 0); if (it.tex) { this.bindTex(it.tex); gl.uniform1i(u.tx, 0); } gl.uniform4fv(u.face, it.face || [0, 0, 0, 0]); gl.uniform3fv(u.iris, it.iris || [0, 0, 0]); gl.uniform1f(u.gr, it.ground ? 1 : 0); gl.uniform1f(u.sh, 0); gl.uniform1f(u.ol, 0);
     };
     for (const it of items) {
       set(it); const fade = (it.alpha ?? 1) < 1; fade ? gl.enable(gl.BLEND) : gl.disable(gl.BLEND);

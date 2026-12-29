@@ -269,6 +269,21 @@ export function person(key, o) {
   for (let i = 0; i < b.v.length; i += 8) { if (i < headEnd) { b.v[i] *= 1.28; b.v[i+1] = ((b.v[i+1]-.50)*1.28+.40)*h; b.v[i+2] *= 1.28; } else { b.v[i] *= 1.10; b.v[i+1] *= (o.tunic ? .835 : .80)*h; b.v[i+2] *= 1.10; } }
   const m = b.done({ hip: .24*h, quad: 2 }); persons.set(key, m); return m;
 }
+// 主人公: 作者のモデルに、作者の設定画をそのまま貼る。服の色は上着と靴のオレンジだけを変える
+let heroM = null, heroImg = null; const heroT = {};
+export async function loadHero() {
+  const [r, img] = await Promise.all([fetch('models/hero.dat'), new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ng(new Error('主人公の絵を読み込めませんでした')); i.src = 'tex/hero.jpg'; })]); if (!r.ok) throw new Error('主人公のモデルを読み込めませんでした');
+  const dv = new DataView(await r.arrayBuffer()), n = dv.byteLength/16, d = new Float32Array(n*8);
+  for (let i = 0; i < n; i++) { const o = i*16; for (let e = 0; e < 3; e++) { d[i*8+e] = dv.getUint16(o+e*2, true)/65535*2-1; d[i*8+3+e] = dv.getInt8(o+10+e)/127; } d[i*8+6] = dv.getUint16(o+6, true)/65535; d[i*8+7] = dv.getUint16(o+8, true)/65535; }
+  heroM = { data: d, n, hip: .20, quad: 3 }; heroImg = img;
+}
+export const HERO_COLORS = [null, [52, 158, 138], [196, 52, 78], [122, 92, 190]]; // null=設定画どおり
+export function hero(k = 0) {
+  if (!heroT[k]) { const c = document.createElement('canvas'); c.width = c.height = 2048; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(heroImg, 0, 0);
+    const to = HERO_COLORS[k]; if (to) { const y0 = 335, h = 900, im = g.getImageData(0, y0, 2048, h), a = im.data; for (let i = 0; i < a.length; i += 4) { const R = a[i], G = a[i+1], B = a[i+2], s = (R-B)/(R+1); if (R > 120 && s > .60 && G < R*.72 && G > R*.28) { const l = R/249, m = Math.min(1, (s-.60)/.10); for (let e = 0; e < 3; e++) a[i+e] += (Math.min(255, to[e]*l)-a[i+e])*m; } } g.putImageData(im, 0, y0); }
+    heroT[k] = { img: c }; }
+  return { mesh: heroM, tex: heroT[k] };
+}
 // ミミの服: 石色のチュニック、巻いた短パン、くしゅくしゅの靴下、ひもの長靴、アンモナイトの化石
 function ammonite(b, x, y, z, r) { b.ball([x, y, z], [r, r, r*.5], 7); const P = []; for (let i = 0; i <= 30; i++) { const a = i/30*Math.PI*4.4, q = r*(.90-.80*i/30); P.push([x+Math.cos(a)*q, y+Math.sin(a)*q, z+r*(.28+.26*i/30), r*(.075-.035*i/30)]); } b.ref = [0, 0, 1]; b.tube(P, 14, 6, 1); for (let i = 0; i < 16; i++) { const a = i/16*6.283; b.tube([[x+Math.cos(a)*r*.55, y+Math.sin(a)*r*.55, z+r*.40, r*.07], [x+Math.cos(a)*r*.88, y+Math.sin(a)*r*.88, z+r*.24, r*.11], [x+Math.cos(a)*r*1.0, y+Math.sin(a)*r*1.0, z, r*.12]], 7, 7, 2); } b.ref = null; }
 // ミミの頭: 丸い後頭部、ほおから細いあごへ。髪は頭の丸みにそわせて束を流す
