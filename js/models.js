@@ -149,21 +149,27 @@ const BASE = {
   quad: { fat: 1.05, hip: .21, neck: .3, tail: .3, head: 1.1, tall: 1, frill: 0, brow: 0, nose: 0, plates: 0, spike: 0, armor: 0, club: 0, tailspike: 0, sail: 0 },
   long: { fat: 1, hip: .27, neck: 1, tail: .5, head: 1.1, dome: 0, spines: 0, sail: 0 }, wing: { fat: 1, head: 1, span: 1, snout: 1, crest: 0 }, swim: { fat: 1, neck: 1, head: 1.1, snout: 1, sail: 0 },
 };
-let spinoRaw = null;
-export async function loadSpino() {
-  const r = await fetch('models/spino.dat'); if (!r.ok) throw new Error('スピノのモデルを読み込めませんでした');
-  const dv = new DataView(await r.arrayBuffer()), n = dv.byteLength/12, d = new Float32Array(n*8);
-  for (let i = 0; i < n; i++) { const o = i*12; for (let e = 0; e < 3; e++) { d[i*8+e] = dv.getUint16(o+e*2, true)/65535*2-1; d[i*8+3+e] = dv.getInt8(o+8+e)/127; } d[i*8+6] = dv.getUint8(o+7); d[i*8+7] = dv.getUint8(o+6)/255; }
-  spinoRaw = d;
+// 作者がTripoで作ったモデル(色分け済み)。増やすときは RAWS に1行足す
+const raws = {}, RAWS = {
+  spino: { file: 'spino', hip: .24, quad: 0, eye: [.049, .398, .345, .0145], evo: b => { crystals(b, [[.05, .40, .20, .16], [-.05, .40, .20, .16], [.09, .30, -.16, .14], [-.09, .30, -.16, .14], [.03, .30, -.33, .11], [-.03, .30, -.33, .11]], 13); b.both(s => b.cone([s*.035, .40, .30], [s*.10, .50, .24], .016, 6, 8, .02)); } },
+  tricera: { file: 'tricera', hip: .20, quad: 1, eye: [.053, .229, .384, .0135], evo: b => { crystals(b, [[.05, .42, .06, .15], [-.05, .42, .06, .15], [.06, .43, -.08, .17], [-.06, .43, -.08, .17], [.04, .36, -.22, .12], [-.04, .36, -.22, .12]], 13); b.both(s => { b.cone([s*.075, .20, .33], [s*.17, .17, .43], .026, 10, 8, -.02); for (const [z, h] of [[.12, .26], [-.12, .27]]) b.cone([s*.17, h, z], [s*.27, h+.07, z-.03], .032, 13, 6); }); } },
+};
+export async function loadRaws() {
+  await Promise.all(Object.entries(RAWS).map(async ([k, m]) => {
+    const r = await fetch(`models/${m.file}.dat`); if (!r.ok) throw new Error('恐竜のモデルを読み込めませんでした');
+    const dv = new DataView(await r.arrayBuffer()), n = dv.byteLength/12, d = new Float32Array(n*8);
+    for (let i = 0; i < n; i++) { const o = i*12; for (let e = 0; e < 3; e++) { d[i*8+e] = dv.getUint16(o+e*2, true)/65535*2-1; d[i*8+3+e] = dv.getInt8(o+8+e)/127; } d[i*8+6] = dv.getUint8(o+7); d[i*8+7] = dv.getUint8(o+6)/255; }
+    raws[k] = d;
+  }));
 }
 const cache = new Map();
 export function dinoMesh(sp, R) {
   if (cache.has(sp.id)) { const m = cache.get(sp.id); cache.delete(sp.id); cache.set(sp.id, m); return m; }
   const b = new Builder(); let mesh;
-  if (sp.plan === 'spino') {
-    if (sp.stage) crystals(b, [[.05, .40, .20, .16], [-.05, .40, .20, .16], [.09, .30, -.16, .14], [-.09, .30, -.16, .14], [.03, .30, -.33, .11], [-.03, .30, -.33, .11]], 13), b.both(s => b.cone([s*.035, .40, .30], [s*.10, .50, .24], .016, 6, 8, .02));
-    b.eye(.049, .398, .345, .0145);
-    const d = new Float32Array(spinoRaw.length+b.v.length); d.set(spinoRaw); d.set(b.v, spinoRaw.length); mesh = { data: d, n: d.length/8, hip: .24, quad: 0 };
+  const rk = sp.raw || (sp.plan === 'spino' ? 'spino' : '');
+  if (rk) {
+    const m = RAWS[rk], base = raws[rk]; if (sp.stage) m.evo(b); b.eye(...m.eye);
+    const d = new Float32Array(base.length+b.v.length); d.set(base); d.set(b.v, base.length); mesh = { data: d, n: d.length/8, hip: m.hip, quad: m.quad };
   } else {
     const o = { ...BASE[sp.plan], ...sp.o }, info = PLANS[sp.plan](b, o);
     if (o.sail && sp.plan === 'ther') sail(b, [[-.24, o.hip+.02], [-.06, o.hip+.10*o.fat], [.14, o.hip+.12*o.fat]], .22*o.sail);

@@ -15,6 +15,6 @@ iPhoneのブラウザで遊ぶ、オリジナルの恐竜発掘ゲームです�
 - `js/data.js` 恐竜・エリア・わざのデータ(数値の調整はここ)
 - `js/models.js` 恐竜の3Dモデル / `js/gl.js` 3D描画
 - `js/clean.js` クリーニング / `js/battle.js` バトル / `js/main.js` 画面と探索
-- `models/spino.glb` スピノの元モデル / `models/spino.dat` 色分け済みのゲーム用データ
+- `models/spino.glb` スピノの元モデル / `models/*.dat` 作者のモデルを色分けしたゲーム用データ(スピノ、トリケラ)
 
 外部ライブラリとビルドは不要です。mainに入れるとGitHub Pagesへ公開されます。
