@@ -17,11 +17,22 @@ export const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i+2), 16)/255);
 const VS = `
 attribute vec3 a_p; attribute vec3 a_n; attribute vec2 a_d;
 uniform mat4 u_vp, u_m; uniform vec4 u_an; uniform float u_ol, u_sh, u_gr, u_tex; uniform vec2 u_fo; uniform vec3 u_pal[16];
+#define BR(q) sin((q)-.35*sin(q))
 varying vec3 v_a, v_b, v_c, v_n, v_o, v_w; varying vec2 v_d;
 void main(){
   vec3 p = a_p; float t = u_an.x, w = u_an.y, hip = u_an.z;
   if (u_gr < .5) {
-    if (hip > 0.) {
+    if (u_an.w > 3.5) { // ミミの立ち姿: お腹→胸→肩→頭→手・髪の順に少しずつ遅れる呼吸(吸うのはゆっくり)+左右の重心移動
+      float k = t*1.9, sw = t*.95, ax = abs(p.x), sg = sign(p.x), y = p.y;
+      float ar = smoothstep(.075,.10,ax)*(1.-smoothstep(.56,.60,y)), head = smoothstep(.555,.595,y), tail = smoothstep(.12,.23,ax)*head;
+      float ch = smoothstep(.36,.46,y)*(1.-smoothstep(.52,.58,y))*(1.-ar), b = BR(k-.35);
+      p.x += p.x*ch*.030*b + sg*ar*.0022*b; p.z += p.z*(ch*.07*b + smoothstep(.30,.38,y)*(1.-smoothstep(.40,.47,y))*(1.-ar)*.05*BR(k));
+      p.y += .0085*BR(k-.6)*max(smoothstep(.38,.55,y), ar) + .0035*BR(k-1.)*head;
+      p.z += .008*BR(k-1.2)*ar*(1.-smoothstep(.36,.50,y));
+      float r = (.032*sin(sw-.7) + .012*BR(k-1.))*head; vec2 q = p.xy-vec2(0.,.575); p.xy += vec2(q.y*r, -q.x*r);
+      p.y += .012*BR(k-1.8)*tail; p.x += .007*sin(sw-1.5)*tail;
+      p.x += .013*sin(sw)*smoothstep(.02,.36,y) - .005*sin(sw)*smoothstep(.45,.70,y);
+    } else if (hip > 0.) {
       p.x += sin(t*2.1 + p.z*5.)*.045*smoothstep(-.08,-.5,p.z);
       p.y += sin(t*2.2)*.007*smoothstep(hip*.5,hip*1.2,p.y) + sin(t*1.7)*.010*smoothstep(.2,.5,p.z);
       if (u_an.w > 2.5) { float ar = smoothstep(.0,.004,abs(p.x)-mix(.1085,.086,smoothstep(.34,.42,p.y)))*clamp((.49-p.y)/.20,0.,1.)*step(.24,p.y); p.z -= sin(t*9.+(p.x>0.?3.1416:0.))*w*.10*ar; }

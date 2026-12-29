@@ -280,6 +280,7 @@ async function artModel(name, o) { // 絵を貼ったモデル: 位置・絵の�
 export async function loadHero() { [heroM, heroImg] = await artModel('hero', { hip: .25, quad: 3 }); await loadMimi(); }
 // ミミ: 作者のイラストを部品ごとに切り出して立体にしたもの。顔の絵を差しかえて表情を変える
 export async function loadMimi() { const [m, img] = await artModel('mimi', { hip: .30, quad: 4 }); mimiM = m; mimiT = { img, kind: 2 }; }
+export async function loadMimiPose() { const [mesh, img] = await artModel('mimi-pose', { hip: 0, quad: 0 }); return { mesh, tex: { img, kind: 2 } }; } // 決めポーズ(動かない)
 export const EXPR_NAME = { normal: '通常', smile: '笑顔', angry: '怒り', surprise: '驚き', trouble: '困り顔', serious: '真剣' };
 const FACES = ['normal', 'smile', 'angry', 'surprise', 'trouble', 'serious'], TILE = 276/2048;
 export function mimi(ex = 'smile', time = 0) {
