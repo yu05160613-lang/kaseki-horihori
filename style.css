@@ -55,3 +55,4 @@ h1,h2,h3,p{margin:0}h2{font-size:20px;line-height:1.35}h3{font-size:15px;margin:
 #fade{position:fixed;inset:0;background:#1c130f;opacity:0;pointer-events:none;transition:opacity .3s;z-index:5}#fade.on{opacity:1}
 .place{position:absolute;top:24%;left:0;right:0;text-align:center;font-size:32px;font-weight:700;color:var(--paper);-webkit-text-stroke:7px var(--line);paint-order:stroke fill;animation:pl 1.9s forwards}@keyframes pl{0%{opacity:0}18%,70%{opacity:1}100%{opacity:0}}
 #modal.low{align-items:flex-end;background:transparent;padding:0 0 env(safe-area-inset-bottom)}#modal.low .box{max-width:520px;border-radius:22px 22px 0 0;padding:14px 18px 18px;max-height:66%;overflow-y:auto}.low .lk button{height:48px;flex:1 1 20%!important}.low .row{margin-top:6px}.low .hr button{padding:6px 4px;font-size:13px}.hr .sel{background:#ffc04d}
+#ui{transition:opacity .25s}#ui.near{opacity:0;pointer-events:none}
