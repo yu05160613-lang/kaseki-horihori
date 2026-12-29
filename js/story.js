@@ -5,7 +5,7 @@ export const HAIRS = [['messy', 'ショート'], ['pony', 'ポニーテール'],
 // face: [まゆの角度, 口の曲がり, 口を開くか]
 export const PEOPLE = {
   me: { hat: 'lamp', pack: 1, scarf: 1, pouch: 1, face: [-.10, .9, 0], c: LOOKS[0] },
-  mimi: { hair: 'twin', fringe: 0, tunic: 1, tall: .97, face: [.12, 1, 2], c: ['#fbcfa4', '#f07a50', '#3fae90', '#1f4a62', '#8f4a28', '#3fae90', '#f3e2bd', '#1f9a78', '#e9a63c'] },
+  mimi: { face: [0, 0, 0], c: LOOKS[1] }, // 見た目は models/mimi.dat と tex/mimi.jpg
   donga: { hat: 'cap', beard: 1, wide: 1.45, big: 1.35, tall: 1.10, shorts: 0, pouch: 1, face: [.34, .3, 0], c: ['#d99a72', '#f0ebe2', '#8a5a3e', '#4b4f5c', '#3a2c2a', '#a8412f', '#e8c98a', '#5a4030'] },
   charin: { hat: 'turban', hair: 'long', fringe: 2, skirt: 1, apron: 1, face: [-.18, 1.1, 1], c: ['#c58a62', '#35243a', '#c25a86', '#8d3f73', '#5a3046', '#efc044', '#fff0c4', '#a04a8a'] },
   yorozu: { hair: 'bun', fringe: 2, skirt: 1, apron: 1, tall: .84, face: [-.35, .8, 0], c: ['#f0c9aa', '#dcdae6', '#66619a', '#54507a', '#3a3344', '#54507a', '#efe0c4', '#6a5a80'] },

@@ -44,11 +44,76 @@ void main(){
   else { v_a = u_pal[k]; v_b = v_a; v_c = v_a; }
 }`;
 const FS = `
+#extension GL_OES_standard_derivatives : enable
 precision highp float;
+uniform vec4 u_ea, u_eb; // 表情
 uniform float u_ol, u_sh, u_gr, u_mark, u_alpha, u_flash; uniform vec3 u_eye, u_fog, u_glow; uniform vec2 u_fr; uniform vec4 u_ping, u_an, u_face; uniform vec3 u_iris; uniform float u_tex; uniform sampler2D u_tx;
 varying vec3 v_a, v_b, v_c, v_n, v_o, v_w; varying vec2 v_d;
 float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float no(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+// ===== ミミ専用の描画(イラスト基準のセル画調) =====
+#ifdef GL_OES_standard_derivatives
+#define AA(x) clamp(fwidth(x)*.9,.004,.05)
+#else
+#define AA(x) .014
+#endif
+float cov(float x){ float a = AA(x); return smoothstep(-a,a,x); }
+float tri(float x){ return abs(fract(x)-.5)*4.-1.; }
+vec3 mimiFace(vec3 b, float ty){
+  // 顔の丸みにそった座標。ななめから見ても目や口がのびにくい
+  float ang = atan(v_o.x,v_o.z+.035); vec2 q = vec2(mix(v_o.x,ang*.1285,.55)/.098,(ty-.695)/.105);
+  vec3 c = b*1.015, ink = vec3(.20,.09,.10); float ax = abs(q.x), sx = q.x<0.?-1.:1.;
+  c = mix(c,b*vec3(.94,.80,.78),cov(q.y-(.40+.05*tri(q.x*1.3+.2)))*.8);              // 前髪が落とす影
+  c = mix(c,vec3(1.,.60,.50),.26*smoothstep(1.,.1,length((vec2(ax-.62,q.y+.46))/vec2(.21,.12)))); // ほお
+  float fk = min(min(length(vec2(ax-.55,q.y+.45)),length(vec2(ax-.66,q.y+.41))),length(vec2(ax-.62,q.y+.53))); c = mix(c,vec3(.83,.38,.22),.85*cov(.020-fk));
+  // 目: 上まぶたと下まぶたを別々の曲線で作る(楕円にしない)
+  float blink = smoothstep(.980,.990,sin(u_an.x*1.15+1.)), o = u_ea.x*(1.-blink), t = (ax-.445)/.262, yb = .050*t-.135;
+  float tu = t<-.10 ? (t+.10)/.90 : (t+.10)/1.10, tl = t<.14 ? (t-.14)/1.14 : (t-.14)/.86;
+  float cu = pow(max(0.,1.-tu*tu),.56), cl = pow(max(0.,1.-tl*tl),.72), shut = yb-.075*(1.-t*t);
+  float U = mix(shut,yb+.228*cu,o), L = mix(shut,yb-(.222-.17*u_ea.w)*cl,min(o,1.)), ey = q.y, inx = cov((1.-abs(t))*.26);
+  float eye = cov(U-ey)*cov(ey-L)*inx*step(.03,o);
+  vec3 w = mix(vec3(1.,.995,.985),vec3(.80,.77,.84),cov(ey-(U-.052)));
+  float is = u_eb.w; vec2 f = vec2((q.x-sx*.428)/(.152*is),(ey+.122)/(.236*is)); float id = length(f);
+  vec3 ir = mix(vec3(.50,.93,.76),u_iris*1.02,smoothstep(-.95,-.05,f.y)); ir = mix(ir,u_iris*.36,smoothstep(-.05,.85,f.y));
+  ir = mix(ir,vec3(.03,.20,.20),cov(id-.86)); ir = mix(ir,vec3(.02,.10,.12),cov(1.-length((f-vec2(0.,.06))/vec2(.33,.47))));
+  ir = mix(ir,vec3(.72,1.,.86),.55*cov(.30-abs(length((f+vec2(0.,-.02))/vec2(.80,.82))-.72)*3.)*smoothstep(-.35,-.62,f.y));
+  w = mix(w,ir,cov((1.-id)*.14));
+  w = mix(w,vec3(1.),cov((1.-length((f-vec2(-.30,.46))/vec2(.33,.29)))*.04)); w = mix(w,vec3(1.),.92*cov((1.-length((f-vec2(.36,-.40))/vec2(.16,.13)))*.02));
+  c = mix(c,w,eye);
+  // 上まぶた(太く、目じりへ向かって太る)・まつげ・二重・下まぶた(細く)
+  float te = smoothstep(-1.02,.55,t), th = mix(.026,.088,te)*smoothstep(1.36,.90,t), lift = t>.86 ? (t-.86)*.30 : 0.;
+  float Ue = t>.86 ? mix(U,yb+.050+.02*o,smoothstep(.86,1.05,t)) : U; float top = Ue+lift+th, bot = Ue+lift-.016*te-.006;
+  float line = cov(top-ey)*cov(ey-bot)*smoothstep(-1.04,-.96,t)*step(t,1.34); c = mix(c,ink,line);
+  for (int i = 0; i < 3; i++) { float fi = float(i), x0 = .42+fi*.27, len = .088-fi*.010; vec2 p = vec2(t-x0,ey-(U+.052-fi*.012)); float s = p.y/len; c = mix(c,ink,cov(.060*(1.-s)-abs(p.x-s*(.13+fi*.07)))*step(0.,s)*step(s,1.)*step(.25,o)); }
+  c = mix(c,b*vec3(.80,.52,.46),.75*cov(.0065-abs(ey-(U+.128-.03*t*t)))*smoothstep(-.62,-.40,t)*smoothstep(.62,.40,t)*step(.25,o));
+  c = mix(c,mix(b*.55,ink,.6),cov(.0090-abs(ey-L+.005))*smoothstep(-.45,.25,t)*smoothstep(1.02,.90,t)*step(.25,o));
+  // まゆ: 内側は太く、外へ細く
+  float bt = (ax-.20)/.50, by = .292+u_ea.z+u_ea.y*(ax-.44)-.42*(ax-.46)*(ax-.46); c = mix(c,vec3(.44,.15,.09),cov(mix(.042,.009,clamp(bt,0.,1.))-abs(q.y-by))*cov(bt*.4)*cov((1.-bt)*.4));
+  // 鼻: 影だけで示す
+  c = mix(c,b*vec3(.80,.55,.48),.9*cov(1.-length((q-vec2(.020+.010*(q.y+.36),-.36))/vec2(.013,.034))));
+  // 口: 上くちびるの曲線から下へ開く
+  float mw = u_eb.z, mt = q.x/mw, md = max(0.,1.-mt*mt), my = -.615+q.x*.05, T = my+u_eb.x*.13*mt*mt, dep = u_eb.y*.285*pow(md,.62), B = T-dep, ins = cov((1.-abs(mt))*mw);
+  float mo = cov(T-q.y)*cov(q.y-B)*ins*step(.02,u_eb.y); vec3 m = vec3(.50,.10,.13); m = mix(m,vec3(.96,.50,.47),cov(1.-length((q-vec2(.01,my-.265*u_eb.y))/vec2(mw*.68,.135*u_eb.y+.01)))); m = mix(m,vec3(1.,.99,.97),cov(q.y-(T-.062*min(1.,u_eb.y*1.6)*pow(md,.30)))); c = mix(c,m,mo);
+  float lw = .0125*pow(md,.35)+.004; float ln = cov(lw-abs(q.y-T))+cov(lw*.85-abs(q.y-B))*step(.02,u_eb.y); c = mix(c,ink,min(1.,ln)*cov((1.02-abs(mt))*mw));
+  return c;
+}
+vec3 mimiCol(float k, float d){
+  vec3 b = v_b; float ty = v_o.y/u_face.x;
+  if (k>8.5 && k<9.5) { // 肌: 影はうすく、やわらかく
+    vec3 c = b*mix(vec3(.93,.80,.78),vec3(1.015),smoothstep(-.10,.04,d));
+    if (ty>.583 && v_o.z>.018) c = mix(c,mimiFace(b,ty),mix(1.,.72,smoothstep(.0,-.35,d)));
+    if (abs(v_o.x)<.041 && ty<.592 && ty>.540 && v_o.z<.060) c = b*vec3(.86,.68,.64); return c;
+  }
+  if (k>9.5 && k<10.5) { // 髪: 2段の影と、ギザギザの光のすじ。つやは付けない
+    vec3 c = b*mix(vec3(.80,.60,.57),vec3(1.02),cov((d-.06)*.5)); c = mix(c,b*vec3(.62,.44,.45),cov((-.52-d)*.5));
+    float az = atan(v_o.x,v_o.z), r = length(v_o.xz); vec3 hl = vec3(1.,.76,.58);
+    if (r<.150 && ty>.70) { float s = az*2.3+.2, y0 = .787+.0085*tri(s*1.35), wd = .0072*smoothstep(.10,.75,abs(sin(az*1.9+.35)))*smoothstep(1.5,.9,abs(az))*(1.-smoothstep(.12,.02,abs(az-.56)))-.0006; c = mix(c,hl,.88*cov((wd-abs(ty-y0))*6.)*smoothstep(-.05,.15,d)); }
+    else if (abs(v_o.x)>.128) { float x = abs(v_o.x), y0 = .806-(x-.165)*.55+.006*tri(x*62.); c = mix(c,hl,.85*cov((.0062*smoothstep(.236,.19,x)*smoothstep(.130,.150,x)-abs(ty-y0))*6.)*smoothstep(-.05,.15,d)); }
+    return c;
+  }
+  if (k>12.5 && k<13.5) return b;
+  return b*mix(vec3(.70,.72,.80),vec3(1.02),cov((d+.02)*.5)); // 服・革
+}
 void main(){
   float dist = length(v_w-u_eye), fog = smoothstep(u_fr.x,u_fr.y,dist);
   if (u_sh>.5) { gl_FragColor = vec4(.05,.03,.08,.34*(1.-fog)*u_alpha); return; }
@@ -101,6 +166,7 @@ void main(){
       c = mix(c,v_b*vec3(.86,.68,.66),smoothstep(1.,.5,length((q-vec2(.012,-.375))/vec2(.030,.022))));
     }
   } else if (u_face.x>0. && k>9.5 && k<10.5) { float g = v_o.y/u_face.x-.745+.012*sin(atan(v_o.x,v_o.z)*9.); c += v_b*.45*smoothstep(.012,.004,abs(g))*smoothstep(.1,.5,d)*step(abs(v_o.x),.124); }
+  if (u_face.w>1.5) c = mimiCol(k,d);
   if (u_tex>.5) { c = texture2D(u_tx,v_d).rgb; c *= mix(mix(vec3(.80,.74,.82),vec3(.95,.92,.93),smoothstep(.560,.580,v_o.y)),vec3(1.02),smoothstep(-.16,.02,d)); if (v_o.y>.566 && v_o.z>.022) { c = texture2D(u_tx,v_d).rgb*1.01;
       if (v_d.y>.60 && fract(u_an.x*.27)>.965) { vec2 q = vec2(v_d.x*2048./.82+111.,(v_d.y*2048.-1260.)/.82+4.); float s = q.x<510.?448.:569.; vec2 e = (q-vec2(s,322.))/vec2(43.,39.); bool hair = c.r>.33 && c.r<.76 && c.g<c.r*.60; // 目を閉じる
         if (dot(e,e)<1. && !hair) { c = vec3(1.,.80,.63); float y = 331.-10.*e.x*e.x; if (abs(q.y-y)<3.6 && abs(e.x)<.86) c = vec3(.13,.07,.09); } } } } // 作者の絵を貼ったモデル
@@ -108,6 +174,7 @@ void main(){
   gl_FragColor = vec4(mix(c,u_fog,fog),u_alpha);
 }`;
 
+const EX0 = [1, .1, 0, 0, .3, .25, .2, 1];
 export class Renderer {
   constructor(cv) {
     this.cv = cv; const gl = this.gl = cv.getContext('webgl', { antialias: true, alpha: true, stencil: true, premultipliedAlpha: false });
@@ -118,10 +185,11 @@ export class Renderer {
     this.gen = 1;
   }
   init() {
+    this.gl.getExtension('OES_standard_derivatives');
     const gl = this.gl, sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS));
     ['a_p', 'a_n', 'a_d'].forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p); gl.useProgram(p);
-    this.u = {}; for (const n of ['vp','m','an','ol','sh','gr','pal','mark','alpha','flash','eye','fog','glow','fr','ping','face','iris','tex','tx']) this.u[n] = gl.getUniformLocation(p, 'u_'+n);
+    this.u = {}; for (const n of ['vp','m','an','ol','sh','gr','pal','mark','alpha','flash','eye','fog','glow','fr','ping','face','iris','tex','tx','ea','eb']) this.u[n] = gl.getUniformLocation(p, 'u_'+n);
     gl.enable(gl.DEPTH_TEST); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     [0, 1, 2].forEach(i => gl.enableVertexAttribArray(i));
   }
@@ -152,7 +220,7 @@ export class Renderer {
       this.bind(it.mesh); gl.uniformMatrix4fv(u.m, false, it.m); gl.uniform3fv(u.pal, it.pal);
       gl.uniform4f(u.an, it.time || 0, it.walk || 0, it.mesh.hip || 0, it.mesh.quad || 0);
       gl.uniform1f(u.mark, it.mark || 0); gl.uniform1f(u.alpha, it.alpha ?? 1); gl.uniform1f(u.flash, it.flash || 0); gl.uniform3fv(u.glow, it.glow || [0, 0, 0]);
-      gl.uniform1f(u.tex, it.tex ? 1 : 0); if (it.tex) { this.bindTex(it.tex); gl.uniform1i(u.tx, 0); } gl.uniform4fv(u.face, it.face || [0, 0, 0, 0]); gl.uniform3fv(u.iris, it.iris || [0, 0, 0]); gl.uniform1f(u.gr, it.ground ? 1 : 0); gl.uniform1f(u.sh, 0); gl.uniform1f(u.ol, 0);
+      const ex = it.ex || EX0; gl.uniform4f(u.ea, ex[0], ex[1], ex[2], ex[3]); gl.uniform4f(u.eb, ex[4], ex[5], ex[6], ex[7]); gl.uniform1f(u.tex, it.tex ? 1 : 0); if (it.tex) { this.bindTex(it.tex); gl.uniform1i(u.tx, 0); } gl.uniform4fv(u.face, it.face || [0, 0, 0, 0]); gl.uniform3fv(u.iris, it.iris || [0, 0, 0]); gl.uniform1f(u.gr, it.ground ? 1 : 0); gl.uniform1f(u.sh, 0); gl.uniform1f(u.ol, 0);
     };
     for (const it of items) {
       set(it); const fade = (it.alpha ?? 1) < 1; fade ? gl.enable(gl.BLEND) : gl.disable(gl.BLEND);
