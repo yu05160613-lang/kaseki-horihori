@@ -148,9 +148,9 @@ const SK = {
   wing: [['ついばむ',2,17],['風きりばね',4,30,'push'],['急降下ダイブ',6,52]], swim: [['ひれアタック',2,16],['うずしおブレス',4,28,'push'],['深海バイト',7,59]],
   spino: [['ながアゴ',2,17],['帆のかまえ',3,14,'guard'],['地層スプラッシュ',7,62]],
 };
-export const FX = { heal: '回復', guard: '次のダメージ半減', down: '相手の防御ダウン', cool: '相手の熱−2', all: '前衛すべてに', push: '後ろへ押しだす', drain: '吸収' };
+export const FX = { heal: '回復', guard: '次のダメージ半減', down: '相手の防御ダウン', cool: '相手の熱−2', all: '前衛すべてに', push: '後ろへ押しだす', back: '次の攻撃をはね返す', drain: '吸収' };
 export function skills(sp) {
-  const s = SK[sp.plan].map(([n, c, p, e]) => ({ n, c, p, e }));
+  const s = SK[sp.plan].map(([n, c, p, e]) => ({ n, c, p, e })); if (sp.raw === 'stego') s[1] = { n: 'せいたがえし', c: 3, p: 13, e: 'back' };
   if (sp.kind === 'e') s[2] = { n: '真・'+s[2].n, c: 7, p: 72, e: s[2].e }; if (sp.kind === 'p') s[1] = { n: 'まぼろしの光', c: 4, p: 28, e: 'drain' };
   if (sp.kind === 'b') s[2] = { n: '主のいかり', c: 7, p: 50, e: 'all' }; if (sp.kind === 'l') { s[1] = { n: '星をのむ', c: 4, p: 30, e: 'drain' }; s[2] = { n: '創世のひかり', c: 8, p: 60, e: 'all' }; }
   return s;
@@ -181,4 +181,5 @@ export const SITES = [
   { n: '紅蓮の火口', lv: 22, sky: ['#5b2338','#e8763f'], fog: '#b9553c', g: '#6b4038', leaf: '#5d4a3a', kind: { crystal: .35 }, t: '燃える大地。五つ目の主が待つ。' },
   { n: '創世のはざま', lv: 28, sky: ['#120e2e','#6a4aa8'], fog: '#5a4596', g: '#4a3f78', leaf: '#6f5fc0', kind: { crystal: .7 }, t: '主たちの力でひらいた、時のはて。' },
 ].map((s, i) => ({ ...s, i, crystal: ['#ffb347','#9dff70','#8ff27a','#b5f3ff','#ff5a1f','#9be8ff'][i], pool: i < 5 ? N.filter((d, k) => d.rare === 3 ? k%3+2 === i : k%5 === i).map(d => d.id) : N.filter(d => d.rare === 3).map(d => d.id), boss: (i < 5 ? BOSS[i] : LAST).id, phantom: PHANTOM[i].id }));
-export const RIVALS = [['化石好きのナギ','掘り師のドウザン'],['沼番のミズハ','長ぐつのロク'],['森の案内人コノハ','木こりのタツキ'],['雪かきのフブキ','氷の学者レイ'],['火口守のアカネ','鍛冶屋のゲンテツ'],['時の番人トワ','影のスミ']];
+for (const n of ['トリケラ', 'スピノ', 'ステゴ']) { const id = byName(n).id; if (!SITES[0].pool.includes(id)) SITES[0].pool.push(id); } // 最初に選ばなかった相棒候補も、あとで掘り出せる
+export const RIVALS = [['化石好きのナツメ','掘り師のドウザン'],['沼番のミズハ','長ぐつのロク'],['森の案内人コノハ','木こりのタツキ'],['雪かきのフブキ','氷の学者レイ'],['火口守のアカネ','鍛冶屋のゲンテツ'],['時の番人トワ','影のスミ']];

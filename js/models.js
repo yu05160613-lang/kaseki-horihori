@@ -330,3 +330,15 @@ export function town(R) {
   for (let i = 0; i < 46; i++) { const a = i/46*6.283, d = R+1.2+(i%3)*1.1, x = Math.cos(a)*d, z = Math.sin(a)*d, s = 1.15+(i*7%5)*.14; if ((Math.abs(x) < 2 && z < 0) || (Math.abs(z+.8) < 2)) continue; b.tube([[x, 0, z, .12*s], [x, .8*s, z, .08*s]], 11, 7, 1); b.ball([x, 1.25*s, z], [.68*s, .62*s, .68*s], 12); b.ball([x+.35*s, 1.0*s, z+.3*s], [.42*s, .38*s, .42*s], 12); }
   return { mesh: b.done(), solid };
 }
+// 物語用: 研究所の中と黒い石
+let labM, stoneM;
+export function labset() {
+  if (labM) return labM; const b = new Builder(); b.box(0, 0, -2.1, 6, 2.6, .12, 14); b.box(0, 0, -2.02, 6, .5, .06, 11); // 壁と腰板
+  b.box(-.95, .95, -2.0, 1.02, .98, .06, 11); b.box(-.95, 1.0, -1.97, .90, .88, .04, 9); b.box(-.95, 1.0, -1.95, .04, .88, .04, 11); b.box(-.95, 1.42, -1.95, .90, .04, .04, 11); // 窓
+  for (const y of [.85, 1.3, 1.75]) b.box(1.05, y, -1.92, 1.3, .05, .3, 11); [[.6, .9, 6], [.95, .9, 8], [1.35, .9, 6], [.7, 1.35, 13], [1.1, 1.35, 6], [1.45, 1.35, 7]].forEach(([x, y, k], i) => b.ball([x, y+.09, -1.88], [.10+.02*(i%3), .08, .08], k)); // 化石の棚
+  b.box(-.02, .40, -1.12, 1.25, .06, .5, 11); for (const x of [-.58, .54]) for (const z of [-1.32, -.92]) b.box(x, 0, z, .07, .42, .07, 11); // 机
+  b.tube([[1.25, 0, -1.2, .34], [1.25, .12, -1.2, .34], [1.25, .14, -1.2, .28]], 15, 24, 1); b.tube([[1.25, .14, -1.2, .27], [1.25, .95, -1.2, .27]], 9, 24, 1); b.tube([[1.25, .95, -1.2, .33], [1.25, 1.1, -1.2, .30], [1.25, 1.14, -1.2, .02]], 15, 24, 1); // 復活装置
+  return labM = b.done();
+}
+export function stone() { if (stoneM) return stoneM; const b = new Builder(); b.ball([0, .055, 0], [.075, .055, .062], 6); b.ball([.028, .085, .01], [.045, .032, .04], 7); return stoneM = b.done(); }
+export function sheet() { const b = new Builder(); b.box(0, 0, 0, .17, .008, .12, 6); return b.done(); }

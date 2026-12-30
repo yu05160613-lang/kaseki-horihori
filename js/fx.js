@@ -14,9 +14,18 @@ export const sound = {
   },
 };
 const KEY = 'kaseki-horihori-v1';
-export const fresh = () => ({ v: 1, dinos: { d1: { id: 'd1', lv: 3, xp: 0, pt: [80, 80, 80, 80] } }, team: ['d1'], seen: { d1: 1 }, amber: 0, gold: 60, bag: [], stock: {}, up: {}, st: {}, qs: [], qd: 0, fest: 0, me: null, site: 0, open: 0, beat: {}, clear: 0, mute: 0, tut: {} });
-export function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1 && s.team?.length && s.team.every(t => s.dinos?.[t])) return { ...fresh(), ...s }; } catch { /* 読めないときは新しく始める */ } return null; }
+export const fresh = () => ({ v: 1, dinos: {}, team: [], seen: {}, amber: 0, gold: 60, bag: [], stock: {}, up: {}, st: {}, qs: [], qd: 0, fest: 0, me: null, site: 0, open: 0, beat: {}, clear: 0, mute: 0, tut: {}, sc: { done: {}, stone: 'none' } });
+// sc = 物語の進行。done: 終わった出来事 / pick: 選んだ化石 / dig: 発掘地点 / skull: 頭骨の仕上がり / pet: 最初の相棒 / stone: 黒い石(none,have,lab,stolen) / duel: 初戦の結果 / card: 新人証を受け取った / old: 物語が変わる前からのセーブ
+function check(s, raw) {
+  if (!s || s.v !== 1 || !s.dinos || !Array.isArray(s.team) || !s.team.every(t => s.dinos[t])) return null;
+  if (!s.sc) { if (!s.team.length) return null; try { if (raw && !localStorage.getItem(KEY+'-before-story')) localStorage.setItem(KEY+'-before-story', raw); } catch { /* 複製できなくても続ける */ } // 前の物語のセーブは複製して残し、恐竜と持ち物をそのまま引きつぐ
+    const pet = s.dinos.d1 ? 'd1' : s.team[0]; s.sc = { done: s.me ? { P00: 1 } : {}, stone: 'none', old: 1, pick: pet, pet }; }
+  const f = fresh(); return { ...f, ...s, sc: { ...f.sc, ...s.sc } };
+}
+const read = k => { try { const raw = localStorage.getItem(k); return raw ? check(JSON.parse(raw), k === KEY && raw) : null; } catch { return null; } };
+export const load = () => read(KEY);
+// 手動セーブ 1〜3 と、「さいしょから」の前に自動で残す p
+export const slot = { get(i) { try { const q = JSON.parse(localStorage.getItem(`${KEY}-slot-${i}`)); return q && q.s ? { t: q.t, s: check(q.s) } : null; } catch { return null; } }, set(i, s) { try { localStorage.setItem(`${KEY}-slot-${i}`, JSON.stringify({ t: Date.now(), s })); return true; } catch { return false; } } };
 export function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); return true; } catch { return false; } }
-export const wipe = () => { try { localStorage.removeItem(KEY); } catch { /* なし */ } };
 export const $ = (q, r = document) => r.querySelector(q);
 export const wait = ms => new Promise(r => setTimeout(r, ms));
