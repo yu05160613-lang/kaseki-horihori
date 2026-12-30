@@ -369,3 +369,7 @@ export function well() { // 砂漠の井戸
   if (wellM) return wellM; const b = new Builder(); b.tube([[0, 0, 0, .52], [0, .42, 0, .50], [0, .46, 0, .42], [0, .20, 0, .38]], 14, 16, 1); for (const s of [-1, 1]) b.box(s*.46, .3, 0, .08, 1.0, .08, 11); b.box(0, 1.28, 0, 1.25, .07, .62, 11); b.tube([[-.44, 1.06, 0, .05], [.44, 1.06, 0, .05]], 11, 8, 1); b.tube([[0, 1.04, 0, .015], [0, .62, 0, .015]], 6, 5, 1); b.tube([[0, .46, 0, .09], [0, .64, 0, .11]], 11, 10, 1); return wellM = b.done();
 }
 export function sheet() { const b = new Builder(); b.box(0, 0, 0, .17, .008, .12, 6); return b.done(); }
+
+let gems = null; export function spinoGems() { // スピノの進化後に付く結晶 [骨, 形]
+  if (gems) return gems; const a = new Builder(), b = new Builder(), h = new Builder(); crystals(a, [[.07, .355, -.08, .11], [-.07, .355, -.08, .11], [.06, .345, -.17, .09], [-.06, .345, -.17, .09]], 13); crystals(b, [[.075, .36, .05, .12], [-.075, .36, .05, .12], [.09, .315, .11, .08], [-.09, .315, .11, .08]], 13); h.both(s => h.cone([s*.055, .395, .27], [s*.12, .49, .20], .017, 13, 8, .02)); return gems = [['root', a.done({ hip: 0 })], ['chest', b.done({ hip: 0 })], ['head', h.done({ hip: 0 })]];
+}

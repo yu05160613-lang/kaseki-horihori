@@ -132,6 +132,29 @@ void main(){
   gl_FragColor = vec4(mix(c,u_fog,fog),u_alpha);
 }`;
 
+// 骨で動く恐竜用。絵を貼り、2〜3段のやわらかい影を付ける
+const VS2 = `
+attribute vec3 a_p; attribute vec2 a_t; attribute vec3 a_n; attribute vec4 a_b, a_w; attribute float a_e;
+uniform mat4 u_vp, u_m; uniform vec4 u_b[66]; uniform float u_ol, u_sh, u_fo;
+varying vec3 v_n, v_w; varying vec2 v_t;
+void main(){
+  ivec4 k = ivec4(a_b+.5)*3; vec4 w = a_w/(a_w.x+a_w.y+a_w.z+a_w.w); float e = step(.5,a_e);
+  vec4 r0 = u_b[k.x]*w.x+u_b[k.y]*w.y+u_b[k.z]*w.z+u_b[k.w]*w.w, r1 = u_b[k.x+1]*w.x+u_b[k.y+1]*w.y+u_b[k.z+1]*w.z+u_b[k.w+1]*w.w, r2 = u_b[k.x+2]*w.x+u_b[k.y+2]*w.y+u_b[k.z+2]*w.z+u_b[k.w+2]*w.w;
+  vec4 q = vec4(a_p*2.-1.,1.); vec3 p = vec3(dot(r0,q),dot(r1,q),dot(r2,q)), n = normalize(vec3(dot(r0.xyz,a_n),dot(r1.xyz,a_n),dot(r2.xyz,a_n)));
+  p += n*u_ol; vec4 wp = u_m*vec4(p,1.); if (u_sh>.5) { wp.x -= wp.y*.45; wp.z -= wp.y*.3; wp.y = .006; }
+  gl_Position = u_vp*wp; v_w = wp.xyz; v_n = mat3(u_m)*n; v_t = a_t+vec2(e*u_fo,0.);
+}`, FS2 = `
+precision highp float; uniform float u_ol, u_sh, u_alpha, u_flash, u_lit, u_nt; uniform vec3 u_eye, u_fog, u_glow, u_tone; uniform vec2 u_fr; uniform sampler2D u_tx; varying vec3 v_n, v_w; varying vec2 v_t;
+void main(){
+  float fog = smoothstep(u_fr.x,u_fr.y,length(v_w-u_eye)); if (u_sh>.5) { gl_FragColor = vec4(.05,.03,.08,.34*(1.-fog)*u_alpha); return; }
+  vec3 c = texture2D(u_tx,v_t).rgb; if (u_tone.x>0.) { vec3 c0 = c; float hi = max(c.r,max(c.g,c.b)), sat = smoothstep(.25,.50,(hi-min(c.r,min(c.g,c.b)))/(hi+.001)); float a = u_tone.x*3.1416, s = sin(a), k = cos(a); vec3 g = vec3(.57735); c = clamp(c*k+cross(g,c)*s+g*dot(g,c)*(1.-k),0.,1.); float l = dot(c,vec3(.3,.59,.11)); c = mix(c0,clamp(mix(vec3(l),c,u_tone.y)*u_tone.z,0.,1.),sat); }
+  if (u_ol>0.) { gl_FragColor = vec4(mix(c*.16+vec3(.015,.012,.04),u_fog,fog),u_alpha); return; }
+  if (u_nt>.5) c = vec3(.80,.79,.82);
+  vec3 n = normalize(v_n), v = normalize(u_eye-v_w); if (dot(n,v)<0.) n = -n; float d = dot(n,normalize(vec3(.45,.8,.45)));
+  c *= mix(vec3(1.), mix(vec3(.74,.70,.84),vec3(1.),smoothstep(-.34,-.18,d))*mix(.95,1.03,smoothstep(.34,.52,d)), u_lit); // 絵にもともと影があるので、足す影はうすく
+  c += u_glow*pow(1.-max(dot(n,v),0.),2.2)*.8; c = mix(c,vec3(1.),u_flash); gl_FragColor = vec4(mix(c,u_fog,fog),u_alpha);
+}`;
+
 export class Renderer {
   constructor(cv) {
     this.cv = cv; const gl = this.gl = cv.getContext('webgl', { antialias: true, alpha: true, stencil: true, premultipliedAlpha: false });
@@ -144,7 +167,9 @@ export class Renderer {
   init() {
     const gl = this.gl, sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS));
-    ['a_p', 'a_n', 'a_d'].forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p); gl.useProgram(p);
+    ['a_p', 'a_n', 'a_d'].forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p); this.p = p;
+    const p2 = this.p2 = gl.createProgram(); gl.attachShader(p2, sh(gl.VERTEX_SHADER, VS2)); gl.attachShader(p2, sh(gl.FRAGMENT_SHADER, FS2)); ['a_p', 'a_t', 'a_n', 'a_b', 'a_w', 'a_e'].forEach((a, i) => gl.bindAttribLocation(p2, i, a)); gl.linkProgram(p2); this.u2 = {}; for (const n of ['vp','m','b','ol','sh','fo','alpha','flash','lit','nt','eye','fog','glow','tone','fr','tx']) this.u2[n] = gl.getUniformLocation(p2, 'u_'+n);
+    gl.useProgram(p);
     this.u = {}; for (const n of ['vp','m','an','ol','sh','gr','pal','mark','alpha','flash','eye','fog','glow','fr','ping','face','iris','tex','tx','fo']) this.u[n] = gl.getUniformLocation(p, 'u_'+n);
     gl.enable(gl.DEPTH_TEST); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     [0, 1, 2].forEach(i => gl.enableVertexAttribArray(i));
@@ -164,15 +189,24 @@ export class Renderer {
     if (t.gen !== this.gen) { t.id = gl.createTexture(); t.gen = this.gen; gl.bindTexture(gl.TEXTURE_2D, t.id); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, t.img); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
     else gl.bindTexture(gl.TEXTURE_2D, t.id);
   }
+  skin(it, F) { // 骨つきモデルの準備
+    const gl = this.gl, u = this.u2, s = it.skin; if (this.cur !== 2) { gl.useProgram(this.p2); this.cur = 2; [3, 4, 5].forEach(i => gl.enableVertexAttribArray(i)); }
+    if (F.two !== this) { F.two = this; gl.uniformMatrix4fv(u.vp, false, F.vp); gl.uniform3fv(u.eye, F.eye); gl.uniform3fv(u.fog, F.fog); gl.uniform2fv(u.fr, F.range); gl.uniform1i(u.tx, 0); }
+    s.g ||= new Map(); let b = s.g.get(this); if (!b || b.gen !== this.gen) { b = { gen: this.gen, v: gl.createBuffer(), i: gl.createBuffer(), tex: { img: s.tex.img } }; s.g.set(this, b); gl.bindBuffer(gl.ARRAY_BUFFER, b.v); gl.bufferData(gl.ARRAY_BUFFER, s.vb, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, s.ib, gl.STATIC_DRAW); }
+    gl.bindBuffer(gl.ARRAY_BUFFER, b.v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.i); gl.vertexAttribPointer(0, 3, gl.UNSIGNED_SHORT, true, 24, 0); gl.vertexAttribPointer(1, 2, gl.UNSIGNED_SHORT, true, 24, 6); gl.vertexAttribPointer(2, 3, gl.BYTE, true, 24, 10); gl.vertexAttribPointer(5, 1, gl.UNSIGNED_BYTE, true, 24, 13); gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, false, 24, 14); gl.vertexAttribPointer(4, 4, gl.UNSIGNED_BYTE, true, 24, 18);
+    this.bindTex(b.tex); gl.uniformMatrix4fv(u.m, false, it.m); gl.uniform4fv(u.b, it.bones); gl.uniform1f(u.fo, it.blink ? s.fo : 0); gl.uniform1f(u.alpha, it.alpha ?? 1); gl.uniform1f(u.flash, it.flash || 0); gl.uniform1f(u.lit, it.lit ?? 1); gl.uniform1f(u.nt, it.notex ? 1 : 0); gl.uniform3fv(u.glow, it.glow || [0, 0, 0]); gl.uniform3fv(u.tone, it.tone || [0, 1, 1]); gl.uniform1f(u.sh, 0); gl.uniform1f(u.ol, 0);
+  }
+  wire(it) { const gl = this.gl, s = it.skin, b = s.g.get(this); if (!b.w) { const L = new Uint16Array(s.n*2); for (let i = 0; i < s.n; i += 3) { const [p, q, r] = [s.ib[i], s.ib[i+1], s.ib[i+2]]; L.set([p, q, q, r, r, p], i*2); } b.w = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.w); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, L, gl.STATIC_DRAW); } gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.w); gl.drawElements(gl.LINES, s.n*2, gl.UNSIGNED_SHORT, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.i); }
   free(mesh) { if (mesh.gen === this.gen) this.gl.deleteBuffer(mesh.buf); mesh.gen = 0; }
   // items: {mesh, pal, m, time, walk, mark, glow, alpha, flash, outline, shadow, ground}
   draw(items, cam, env) {
-    if (this.lost) return; this.resize();
+    if (this.lost) return; this.resize(); if (items.some(q => q.sub)) items = items.flatMap(q => q.sub ? [q, ...q.sub.map(e => { const b = q.bones, i = e.bone*12; return { ...e, alpha: q.alpha, flash: q.flash, glow: q.glow, m: M.mul(q.m, new Float32Array([b[i], b[i+4], b[i+8], 0, b[i+1], b[i+5], b[i+9], 0, b[i+2], b[i+6], b[i+10], 0, b[i+3], b[i+7], b[i+11], 1])) }; })] : [q]);
     const gl = this.gl, u = this.u, W = this.cv.width, H = this.cv.height, as = W/H;
     gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.clearColor(...env.fog, 0); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);
-    gl.uniformMatrix4fv(u.vp, false, M.mul(M.persp(cam.fov || .8, as, .05, 90), M.look(cam.eye, cam.at)));
+    if (this.cur === 2) [3, 4, 5].forEach(i => gl.disableVertexAttribArray(i)); this.cur = 1; gl.useProgram(this.p); const F = { vp: M.mul(M.persp(cam.fov || .8, as, .05, 90), M.look(cam.eye, cam.at)), eye: cam.eye, fog: env.fog, range: env.range || [900, 999] }; gl.uniformMatrix4fv(u.vp, false, M.mul(M.persp(cam.fov || .8, as, .05, 90), M.look(cam.eye, cam.at)));
     gl.uniform3fv(u.eye, cam.eye); gl.uniform3fv(u.fog, env.fog); gl.uniform2fv(u.fr, env.range || [900, 999]); gl.uniform4fv(u.ping, env.ping || [0, 0, 0, 0]);
     const set = it => {
+      if (it.skin) return this.skin(it, F); if (this.cur !== 1) { gl.useProgram(this.p); this.cur = 1; [3, 4, 5].forEach(i => gl.disableVertexAttribArray(i)); }
       this.bind(it.mesh); gl.uniformMatrix4fv(u.m, false, it.m); gl.uniform3fv(u.pal, it.pal);
       gl.uniform4f(u.an, it.time || 0, it.walk || 0, it.mesh.hip || 0, it.mesh.quad || 0);
       gl.uniform1f(u.mark, it.mark || 0); gl.uniform1f(u.alpha, it.alpha ?? 1); gl.uniform1f(u.flash, it.flash || 0); gl.uniform3fv(u.glow, it.glow || [0, 0, 0]);
@@ -180,11 +214,11 @@ export class Renderer {
     };
     for (const it of items) {
       set(it); const fade = (it.alpha ?? 1) < 1; fade ? gl.enable(gl.BLEND) : gl.disable(gl.BLEND);
-      gl.disable(gl.CULL_FACE); gl.drawArrays(gl.TRIANGLES, 0, it.mesh.n);
-      if (it.outline && !fade) { gl.uniform1f(u.ol, it.outline); gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); gl.drawArrays(gl.TRIANGLES, 0, it.mesh.n); gl.disable(gl.CULL_FACE); }
+      const U = it.skin ? this.u2 : u, tri = () => it.skin ? (it.wire ? this.wire(it) : gl.drawElements(gl.TRIANGLES, it.skin.n, gl.UNSIGNED_SHORT, 0)) : gl.drawArrays(gl.TRIANGLES, 0, it.mesh.n); gl.disable(gl.CULL_FACE); tri();
+      if (it.outline && !fade) { gl.uniform1f(U.ol, it.outline); gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); tri(); gl.disable(gl.CULL_FACE); }
     }
     gl.enable(gl.BLEND); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); gl.depthMask(false);
-    for (const it of items) if (it.shadow) { set(it); gl.uniform1f(u.sh, 1); gl.drawArrays(gl.TRIANGLES, 0, it.mesh.n); }
+    for (const it of items) if (it.shadow) { set(it); if (it.skin) { gl.uniform1f(this.u2.sh, 1); gl.drawElements(gl.TRIANGLES, it.skin.n, gl.UNSIGNED_SHORT, 0); } else { gl.uniform1f(u.sh, 1); gl.drawArrays(gl.TRIANGLES, 0, it.mesh.n); } }
     gl.depthMask(true); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND);
   }
 }

@@ -1,5 +1,5 @@
 // 3対3の陣形バトル。全員の「熱」を分けあい、前衛・後衛と間合いを変えながら戦う
-import { M } from './gl.js'; import { dinoMesh, palette } from './models.js';
+import { artItem, artOf } from './rig.js'; import { M } from './gl.js'; import { dinoMesh, palette } from './models.js';
 import { get, skills, stat, adv, TYPES, FX, RANGE, trait, supText, nSkills } from './data.js'; import { sound, $, wait } from './fx.js';
 const GLOW = { N: [.45, .3, .7], W: [.2, .4, .6], G: [.2, .45, .2], F: [.6, .25, .1] }, CAP = 16;
 export function actor(sp) { return { sp, pal: palette(sp.c), glow: sp.glow ? GLOW[sp.type].map(x => x*sp.glow*1.6) : [0, 0, 0] }; }
@@ -62,24 +62,26 @@ export class Battle {
   pop(s, x, y, c = '') { const e = document.createElement('b'); e.className = 'pop '+c; e.textContent = s; e.style.left = x+'%'; e.style.top = y+'%'; $('#pops', this.root)?.append(e); setTimeout(() => e.remove(), 1000); }
   async tween(ms, f) { const t0 = performance.now(); return new Promise(r => { const s = () => { const p = Math.min(1, (performance.now()-t0)/ms); f(p); p < 1 && !this.over ? requestAnimationFrame(s) : r(); }; s(); }); }
   async attack(c, d, s) {
-    const i = +c.foe; this.heat[i] -= s.c; this.sel = c; this.tgt = d; this.hud(); this.say(`${c.nm}の「${s.n}」!`); if (s.c >= 6) { sound.roar(); this.cine = 1; await wait(500); } else await wait(260);
+    const i = +c.foe; this.heat[i] -= s.c; this.sel = c; this.tgt = d; this.hud(); this.say(`${c.nm}の「${s.n}」!`); if (s.c >= 6) { this.play(c, 'roar', 1.1); sound.roar(); this.cine = 1; await wait(500); } else await wait(260);
     const r = await this.ring(i === 1); if (this.over) return; const T = s.e === 'all' ? this.front(1-i) : [d], dx = d.px-c.px, dz = (d.pz-c.pz)*(1-.75/Math.max(.8, Math.abs(d.pz-c.pz)));
+    if (s.c >= 6) { this.play(c, 'slash', 1.12); await wait(artOf(c.sp) ? 300 : 0); } else this.play(c, s.c >= 4 ? 'charge' : 'bite', .76); if (this.over) return;
     await this.tween(150, p => { c.lx = -dx*.08*p; c.lz = -dz*.1*p; }); await this.tween(170, p => { const v = -.09+1.09*p*p; c.lx = dx*v; c.lz = dz*v; });
     let sum = 0; T.forEach((e, k) => { const R = this.rate(c, e), ad = adv(c.sp.type, e.sp.type); let dm = s.p*(c.atk*this.mod(c, 'atk')/(e.def*this.mod(e, 'def')*(e.down ? .72 : 1)))*R*(.94+Math.random()*.12)*(i ? (1-.4*r)*.68 : (1+.4*r)*.95)*(1+.07*(c.u.lv-1)); if (e.guard) dm *= .5; if (e.back) dm *= .7; if (e.down) e.down--; dm = Math.max(1, Math.round(dm)); e.hp = Math.max(0, e.hp-dm); sum += dm; if (e.back && e.hp > 0) { e.back = 0; const rb = Math.max(1, Math.round(dm*.9)); c.hp = Math.max(0, c.hp-rb); this.pop(rb, 50+c.px*26, i ? 30 : 50, 'big'); this.say(`${e.nm}がはね返した!`); } this.pop(dm, 50+e.px*26, i ? 50 : 30, R > 1.2 ? 'big' : ''); if (!k) { if (ad > 1.05) this.say('相性バツグン!'); else if (this.rng(c, e) < 1) this.say('間合いが合わない…'); } });
-    sound.hit(s.c/5); navigator.vibrate?.(s.c*8); this.shake = .12+s.c*.05; this.hud(); const lx = c.lx, lz = c.lz; await this.tween(260, p => { c.lx = lx*(1-p); c.lz = lz*(1-p); T.forEach(e => { e.lz = (i ? 1 : -1)*.2*Math.sin(p*3.14); e.fl = 1-p; }); }); c.lx = c.lz = 0; T.forEach(e => e.lz = e.fl = 0); this.cine = 0;
+    T.forEach(e => e.hp > 0 && this.play(e, 'hurt', .6)); sound.hit(s.c/5); navigator.vibrate?.(s.c*8); this.shake = .12+s.c*.05; this.hud(); const lx = c.lx, lz = c.lz; await this.tween(260, p => { c.lx = lx*(1-p); c.lz = lz*(1-p); T.forEach(e => { e.lz = (i ? 1 : -1)*.2*Math.sin(p*3.14); e.fl = 1-p; }); }); c.lx = c.lz = 0; T.forEach(e => e.lz = e.fl = 0); this.cine = 0;
     const heal = (q, v) => { v = Math.round(Math.min(q.max-q.hp, v)); q.hp += v; if (v > 0) { this.pop('+'+v, 50+q.px*26, i ? 30 : 54, 'hl'); sound.tone(520, .3, 'sine', .25, 880); } };
     if (s.e === 'heal') this.live(i).forEach(q => heal(q, q.max*.14)); if (s.e === 'drain') heal(c, sum*.5); if (s.e === 'guard') this.front(i).forEach(q => q.guard = 1); if (s.e === 'down' && d.hp > 0) d.down = 2; if (s.e === 'back') c.back = 1;
     if (s.e === 'push' && d.hp > 0 && this.isFront(d) && this.back(1-i).length) { const L = this.live(1-i); L.splice(L.indexOf(d), 1); L.push(d); this.side[1-i] = [...L, ...this.side[1-i].filter(q => q.hp <= 0)]; this.say(`${d.nm}は後ろへ押しだされた!`); }
     this.hud(); await wait(420);
   }
   async check() { // たおれた恐竜の処理。勝負がついたらtrue
-    for (const i of [1, 0]) for (const c of this.side[i]) if (c.hp <= 0 && c.al === 1) { this.say(`${c.nm}はたおれた!`); sound.lose(); await this.tween(600, p => { c.al = Math.min(.99, 1-p*.98); c.up = -p*.25; }); }
+    for (const i of [1, 0]) for (const c of this.side[i]) if (c.hp <= 0 && c.al === 1) { this.say(`${c.nm}はたおれた!`); sound.lose(); if (artOf(c.sp)) { this.play(c, 'ko', 1.1); await wait(1250); if (this.over) return true; } await this.tween(600, p => { c.al = Math.min(.99, 1-p*.98); c.up = artOf(c.sp) ? 0 : -p*.25; }); }
     for (const i of [1, 0]) if (!this.live(i).length) { await this.finish(i === 1); return true; } this.hud(); return false;
   }
-  async finish(win) { this.busy = true; this.say(win ? '勝利!' : 'まけてしまった…'); win ? sound.win() : 0; await wait(1100); if (this.over) return; this.over = true; this.end(win); }
+  play(c, n, s) { c.act = { n, t0: performance.now(), d: s*1000 }; }
+  async finish(win) { this.busy = true; this.live(win ? 0 : 1).forEach(c => this.play(c, 'win', 2.2)); this.say(win ? '勝利!' : 'まけてしまった…'); win ? sound.win() : 0; await wait(1100); if (this.over) return; this.over = true; this.end(win); }
   scene(dt) {
     this.t += dt; this.shake = Math.max(0, this.shake-dt); this.place(Math.min(1, dt*7)); const items = [], R = this.app.R;
-    [0, 1].forEach(i => this.side[i].forEach((c, k) => { if (c.al <= .05) return; const s = Math.min(1.45, c.sp.scale)*.94, on = !this.busy && (c === this.sel || c === this.tgt); items.push({ mesh: dinoMesh(c.sp, R), pal: c.a.pal, mark: c.sp.mark, glow: on ? (i ? [.8, .3, .1] : [.7, .6, .2]) : c.a.glow, time: this.t+i*1.7+k, walk: Math.abs(c.lz) > .3 ? 1 : 0, outline: .0035, shadow: c.al > .9, alpha: c.al, flash: c.fl*.8, m: M.trs(c.px+c.lx, c.up, c.pz+c.lz, i ? -.42 : Math.PI-.42, s) }); }));
+    [0, 1].forEach(i => this.side[i].forEach((c, k) => { if (c.al <= .05) return; const s = Math.min(1.45, c.sp.scale)*.94, on = !this.busy && (c === this.sel || c === this.tgt); const T0 = this.t+i*1.7+k, q = c.act && (performance.now()-c.act.t0)/c.act.d; if (q >= 1 && c.act.n !== 'ko') c.act = null; items.push({ ...(artOf(c.sp) ? artItem(c.sp, { t: T0, seed: i*3+k, act: c.act && { n: c.act.n, p: Math.min(1, q) } }) : { mesh: dinoMesh(c.sp, R), pal: c.a.pal }), mark: c.sp.mark, glow: on ? (i ? [.8, .3, .1] : [.7, .6, .2]) : c.a.glow, time: this.t+i*1.7+k, walk: Math.abs(c.lz) > .3 ? 1 : 0, outline: .0035, shadow: c.al > .9, alpha: c.al, flash: c.fl*.8, m: M.trs(c.px+c.lx, c.up, c.pz+c.lz, i ? -.42 : Math.PI-.42, s) }); }));
     const j = () => (Math.random()-.5)*this.shake*.14, z = (this.cine ? .9 : 1)*1.16, w = Math.max(1, .56/(innerWidth/innerHeight));
     return { items, cam: { eye: [(-1.0+Math.sin(this.t*.25)*.12)*z+j(), 3.0*z*w+j(), 6.1*z*w], at: [.1+j(), -.12, .25], fov: .68 } };
   }
