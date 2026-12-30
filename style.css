@@ -73,3 +73,7 @@ h1,h2,h3,p{margin:0}h2{font-size:20px;line-height:1.35}h3{font-size:15px;margin:
 .pick{display:grid;gap:12px;align-content:start}.pick button{display:flex;align-items:center;gap:14px;text-align:left;padding:10px 14px}.pick svg{width:92px;height:70px;flex:none;background:#cda57c;border-radius:12px;border:2px solid var(--line)}.pick path{fill:#7a5238;stroke:#5a3a28;stroke-width:3;stroke-linejoin:round}.pick b{font-size:18px;display:block}
 .cmds .sig{border-color:#d99a00;background:#fff0b8}.cmds .sig b::before{content:'✨'}.tbtn .row{margin-top:0}.tbtn .row:empty{display:none}
 @media (prefers-reduced-motion:reduce){#arw i,.fold i,.talk i{animation:none}}
+
+.talk i.hide{display:none}.talk.big p{font-size:20px;font-weight:700}#labs span:empty{display:none!important}.talk .skp{font-weight:700}
+.mb{height:26px;border:3px solid #fff6e3;border-radius:14px;overflow:hidden;margin:6px 0 22px}.mb i{display:block;height:100%;width:0;background:#ffcf3a;transition:width .12s}#rp.hit{animation:ht .14s}@keyframes ht{50%{transform:scale(.93)}}
+.qk #gl,.qk #ui{animation:qk .11s infinite alternate}@keyframes qk{0%{transform:translate(-4px,3px)}100%{transform:translate(4px,-3px)}}@media (prefers-reduced-motion:reduce){.qk #gl,.qk #ui,#rp.hit{animation:none}}

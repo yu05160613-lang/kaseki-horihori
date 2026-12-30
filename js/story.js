@@ -15,10 +15,18 @@ export const PEOPLE = {
   mugi: { hat: 'straw', fringe: 1, scarf: 1, pouch: 1, wide: 1.12, big: 1.15, tall: 1.05, face: [-.05, 1, 1], c: ['#cf9468', '#5a3a28', '#e8dcc0', '#4f6c98', '#5a3f2e', '#e8cc7e', '#26232b', '#5a7a3a'] },
   ren: { hair: 'spiky', fringe: 1, scarf: 1, shorts: 1, face: [.30, .5, 0], c: ['#f8cda6', '#c8402f', '#2d3a5c', '#e9e2d2', '#7a2c26', '#2d3a5c', '#f29a3a', '#c86a1f'] },
   shocho: { hair: 'messy', fringe: 0, beard: 1, coat: 1, sleeve: 1, face: [-.12, .7, 0], c: ['#efc9a8', '#f3f1ee', '#f6f4ee', '#6f7892', '#4a4038', '#3f8f86', '#4fa7b8', '#4a78a0'] },
+  sara: { hat: 'turban', hair: 'long', fringe: 2, pouch: 1, scarf: 1, face: [.10, 1, 1], c: ['#b9794f', '#2c1f24', '#2f8f97', '#e6d3a6', '#7a4a2c', '#f0c558', '#fff0cf', '#3f7f5a'] },
+  konoha: { hat: 'cap', hair: 'short', shorts: 1, pack: 1, tall: .90, face: [-.30, -.2, 0], c: ['#f3cda8', '#7b5a34', '#5f9a4a', '#6e5a42', '#54402c', '#3f7a48', '#f3e6b8', '#5a8a3a'] },
+  sena: { hair: 'long', fringe: 1, coat: 1, tall: 1.10, face: [-.05, 1.2, 1], c: ['#f6d6bd', '#dfe6f2', '#f4f6fb', '#3d5fa8', '#2e3a5c', '#e0b84a', '#4f86d8', '#4f86d8'] },
+  nagi: { hair: 'pony', fringe: 2, coat: 1, sleeve: 1, tall: 1.06, face: [-.18, .3, 0], c: ['#f1cfb2', '#4a5568', '#7c94a8', '#4c5a70', '#4a3a34', '#7c94a8', '#e9e2d0', '#5a7f8a'] },
+  pon: { hat: 'cap', hair: 'short', fringe: 1, wide: 1.5, big: 1.25, tall: .92, scarf: 1, face: [-.20, .8, 1], c: ['#f0c096', '#3a2a24', '#4a4458', '#37324a', '#2c2433', '#4a4458', '#e0574a', '#6a4a2a'] },
+  kotsu: { hat: 'cap', hair: 'messy', fringe: 0, sleeve: 1, wide: .86, tall: 1.20, scarf: 1, face: [-.35, -.2, 0], c: ['#efcfae', '#8a7a5a', '#4a4458', '#37324a', '#2c2433', '#4a4458', '#5fb3a2', '#4a6a8a'] },
   r0: { hat: 'straw', fringe: 1, pack: 1, shorts: 1, face: [-.15, 1, 1], c: ['#f0c096', '#6a4028', '#7fa348', '#7a6248', '#5a3f2e', '#e8cc7e', '#fbeed0', '#6a8a3a'] },
   r1: { hat: 'cap', hair: 'short', pouch: 1, wide: 1.12, face: [.20, .7, 0], c: ['#d49a6c', '#2f2422', '#4a7db3', '#54525e', '#3d302c', '#dd7a36', '#f7ead2', '#5a4632'] },
 };
-export const NAME = { mimi: 'ミミ', donga: 'ドンガ親方', charin: 'チャリン', yorozu: 'ヨロズ婆', banzuke: '番付のタイコ', sailor: '船員', ganza: '黒い服の男', mugi: 'ムギ', ren: 'レン', shocho: '所長' };
+export const NAME = { mimi: 'ミミ', donga: 'ドンガ親方', charin: 'チャリン', yorozu: 'ヨロズ婆', banzuke: '番付のタイコ', sailor: '船員', ganza: '黒い服の男', mugi: 'ムギ', ren: 'レン', shocho: '所長', sara: 'サラ', konoha: 'コノハ', sena: 'セナ', nagi: 'ナギ', pon: 'ポン', kotsu: 'コツ', r0: '', r1: '' }
+// せりふの表情 → [まゆの角度, 口の曲がり, 口を開くか]
+export const EXP = { smile: [-.15, 1.2, 1], trouble: [-.42, -.5, 0], surprise: [-.35, .2, 1], angry: [.45, -.7, 0], serious: [.26, -.1, 0] };
 export const TIPS = ['頭の化石があれば復活できる。胴・腕・脚もそろえりゃ、わざが増えるぞ。', '黒くてかたい岩はタガネ、骨のそばはヤスリだ。あわてるなよ。', '両面岩は裏返すのを忘れるな。片面だけじゃ半分の出来だ。', 'こはくがあれば、鍛えた恐竜が姿を変えることがある。Lv8が目安だ。'];
 export const FEST = ['土の部', '石の部', '銅の部', '鉄の部', '銀の部', '金の部'];
 export const FESTERS = [['干物屋のサンゴ', 'まき割りのダン'], ['笛吹きのスズ', '橋大工のカン'], ['薬草つみのヨモギ', '鐘つきのゴン'], ['毛皮商のユキ', 'そり使いのソウ'], ['花火師のヒバナ', '炭焼きのクロ'], ['星読みのナナ', '石工のイワオ']];

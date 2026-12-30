@@ -27,3 +27,11 @@ export async function rhythm() {
 }
 // 相棒の三拍の足ぶみ: 始まってからの秒数で、とびはねる高さ
 export const hop = t => { for (const b of BEAT) { const p = (t-b/1000)/.24; if (p > 0 && p < 1) return Math.sin(p*Math.PI)*.13; } return 0; };
+
+export function quake(short) { document.body.classList.add('qk'); sound.noise(short ? .7 : 1.4, 170, .9); sound.tone(58, short ? .6 : 1.3, 'sine', .5, 30); navigator.vibrate?.(short ? 120 : [160, 60, 220]); return wait(short ? 750 : 1450).then(() => document.body.classList.remove('qk')); }
+// 連打で押す・掘る。連打が苦手でも、待っていれば少しずつ進んで必ず成功する
+export function mash(title, label) { return new Promise(end => {
+  show('rhy', `<div class="rh"><h2>${title}</h2><p>ボタンを<b>何度も</b>押そう！</p><div class="mb"><i></i></div><button id="rp"><b>${label}</b></button></div>`); let v = 0, done = false, last = 0; const bar = $('.mb i', modal), pad = $('#rp');
+  const add = x => { if (done) return; v = Math.min(1, v+x); bar.style.width = v*100+'%'; if (v >= 1) { done = true; clearInterval(tm); pad.disabled = true; sound.crack(); sound.found(); navigator.vibrate?.(60); setTimeout(() => { hide(); end(); }, 650); } }, tm = setInterval(() => add(.008), 100);
+  const hit = () => { const t = performance.now(); if (t-last < 45) return; last = t; sound.chip(); navigator.vibrate?.(12); pad.classList.remove('hit'); void pad.offsetWidth; pad.classList.add('hit'); add(.075); }; pad.onpointerdown = e => { e.preventDefault(); hit(); }; pad.onclick = e => { if (e.detail === 0) hit(); };
+}); }

@@ -193,14 +193,18 @@ export function palette(c) { // [腹, 体, 背, 帆1, 帆2, 帆3, 目, 甲, ツ�
   const h = i => hex(c[i]); return new Float32Array([h(0), h(1), h(2), h(3), h(4), h(5), hex('#f6ead0'), hex('#b8404a'), h(6), h(7), h(8), hex('#7a5238'), hex('#5aa04e'), h(9), hex('#a58b74'), hex('#6e5a50')].flat());
 }
 export function ground(R) { const b = new Builder(), n = [0, 1, 0, 1, .5], s = R; b.tri([-s, 0, -s, ...n], [-s, 0, s, ...n], [s, 0, -s, ...n]); b.tri([s, 0, -s, ...n], [-s, 0, s, ...n], [s, 0, s, ...n]); return b.done(); }
-export function scenery(kind, seed, R, gaps = []) { // 木や岩をまとめて1つに
+export function scenery(kind, seed, R, gaps = [], keep = []) { // 木や岩をまとめて1つに
   const b = new Builder(), r = rnd(seed), solid = [];
   for (let i = 0; i < 64; i++) {
     const ring = i < 34, a = r()*6.283, d = ring ? R+.5+r()*7 : 3+r()*(R-4), x = Math.cos(a)*d, z = Math.sin(a)*d, s = (ring ? 1.3 : .8)*(.7+r()*.8), t = r();
     if (gaps.some(([gx, gz]) => { const u = x*gx+z*gz; return u > -1 && Math.hypot(x-gx*u, z-gz*u) < 2.1; })) continue;
     if (!ring && solid.some(q => Math.hypot(q[0]-x, q[1]-z) < 2)) continue;
+    if (kind.sea && z < -6) continue; if (keep.some(([kx, kz]) => Math.abs(x-kx) < 1.5 && z > kz-1.3 && z < kz+3.6)) continue; // 物語の場所は、カメラの前をあけておく
+    if (kind.spire && t < kind.spire) { const h = (ring ? 3.4 : 1.15)*s; b.tube([[x, 0, z, .52*s], [x+.05, h*.55, z, .36*s], [x, h, z+.04, .20*s]], 15, 7, 1); b.ball([x, h, z+.04], [.20*s, .10*s, .20*s], 14); solid.push([x, z, .55*s]); continue; }
+    if (kind.cactus && t < kind.cactus) { b.tube([[x, 0, z, .11*s], [x, .9*s, z, .12*s], [x, 1.05*s, z, .05*s]], 12, 8, 2); for (const e of [-1, 1]) { const y = (.42+.16*e)*s; b.tube([[x, y, z, .06*s], [x+e*.28*s, y, z, .07*s], [x+e*.30*s, y+.34*s, z, .06*s], [x+e*.30*s, y+.40*s, z, .02*s]], 12, 7, 2); } solid.push([x, z, .30*s]); continue; }
     if (kind.tree && t < kind.tree) {
       if (kind.palm) { b.tube([[x, 0, z, .10*s], [x+.08*s, .8*s, z, .07*s], [x+.2*s, 1.6*s, z, .055*s]], 11, 7, 2); for (let k = 0; k < 7; k++) { const q = k/7*6.283, X = x+.2*s; b.tube([[X, 1.6*s, z, .03*s], [X+Math.cos(q)*.45*s, 1.75*s, z+Math.sin(q)*.45*s, .13*s, .02*s], [X+Math.cos(q)*.9*s, 1.35*s, z+Math.sin(q)*.9*s, .02*s, .01*s]], 12, 6, 2); } }
+      else if (kind.giant && ring) { const g = s*1.5; b.tube([[x, 0, z, .42*g], [x, .5*g, z, .24*g], [x, 2.6*g, z, .17*g]], 11, 9, 2); for (let k = 0; k < 3; k++) b.ball([x+Math.sin(k*2.1+t*9)*.5*g, (2.7+k*.32)*g, z+Math.cos(k*2.1+t*9)*.4*g], [.95*g, .55*g, .9*g], 12); solid.push([x, z, .42*g]); continue; }
       else { b.tube([[x, 0, z, .10*s], [x, .7*s, z, .07*s]], 11, 7, 1); for (let k = 0; k < 3; k++) b.cone([x, (.45+k*.42)*s, z], [x, (1.15+k*.45)*s, z], (.52-k*.12)*s, 12, 8); }
     } else if (kind.crystal && t > 1-kind.crystal) { for (let k = 0; k < 4; k++) { const q = r()*6.283; b.cone([x+Math.cos(q)*.12, 0, z+Math.sin(q)*.12], [x+Math.cos(q)*.4*s, (.5+r()*.8)*s, z+Math.sin(q)*.4*s], .12*s, 13, 5); } }
     else { b.ball([x, .16*s, z], [(.35+r()*.25)*s, (.25+r()*.35)*s, (.3+r()*.25)*s], r() < .5 ? 14 : 15); b.ball([x+.3*s, .06*s, z+.15*s], [.16*s, .15*s, .17*s], 14); }
@@ -341,4 +345,12 @@ export function labset() {
   return labM = b.done();
 }
 export function stone() { if (stoneM) return stoneM; const b = new Builder(); b.ball([0, .055, 0], [.075, .055, .062], 6); b.ball([.028, .085, .01], [.045, .032, .04], 7); return stoneM = b.done(); }
+let shellM, wellM;
+export function shell() { // 貝がら博物館
+  if (shellM) return shellM; const b = new Builder(); b.box(0, 0, 0, 2.6, .9, 1.7, 6); b.ball([0, .92, -.05], [1.5, 1.05, .80], 7); for (let k = -3; k < 4; k++) { const a = k*.42; b.tube([[Math.sin(a)*1.45, .98, .70*Math.cos(a), .04], [Math.sin(a)*1.10, 1.58, .55*Math.cos(a), .07], [Math.sin(a)*.35, 1.95, .12, .04]], 8, 7, 2); }
+  b.box(0, 0, .80, .62, .74, .14, 11); b.box(0, .02, .86, .50, .64, .06, 15); for (const x of [-.86, .86]) { b.box(x, .34, .84, .42, .36, .06, 11); b.box(x, .37, .86, .34, .30, .05, 9); } b.box(0, .92, .98, 1.2, .24, .08, 11); return shellM = b.done();
+}
+export function well() { // 砂漠の井戸
+  if (wellM) return wellM; const b = new Builder(); b.tube([[0, 0, 0, .52], [0, .42, 0, .50], [0, .46, 0, .42], [0, .20, 0, .38]], 14, 16, 1); for (const s of [-1, 1]) b.box(s*.46, .3, 0, .08, 1.0, .08, 11); b.box(0, 1.28, 0, 1.25, .07, .62, 11); b.tube([[-.44, 1.06, 0, .05], [.44, 1.06, 0, .05]], 11, 8, 1); b.tube([[0, 1.04, 0, .015], [0, .62, 0, .015]], 6, 5, 1); b.tube([[0, .46, 0, .09], [0, .64, 0, .11]], 11, 10, 1); return wellM = b.done();
+}
 export function sheet() { const b = new Builder(); b.box(0, 0, 0, .17, .008, .12, 6); return b.done(); }
