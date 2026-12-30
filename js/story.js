@@ -24,7 +24,7 @@ export const PEOPLE = {
   r0: { hat: 'straw', fringe: 1, pack: 1, shorts: 1, face: [-.15, 1, 1], c: ['#f0c096', '#6a4028', '#7fa348', '#7a6248', '#5a3f2e', '#e8cc7e', '#fbeed0', '#6a8a3a'] },
   r1: { hat: 'cap', hair: 'short', pouch: 1, wide: 1.12, face: [.20, .7, 0], c: ['#d49a6c', '#2f2422', '#4a7db3', '#54525e', '#3d302c', '#dd7a36', '#f7ead2', '#5a4632'] },
 };
-export const NAME = { mimi: 'ミミ', donga: 'ドンガ親方', charin: 'チャリン', yorozu: 'ヨロズ婆', banzuke: '番付のタイコ', sailor: '船員', ganza: '黒い服の男', mugi: 'ムギ', ren: 'レン', shocho: '所長', sara: 'サラ', konoha: 'コノハ', sena: 'セナ', nagi: 'ナギ', pon: 'ポン', kotsu: 'コツ', r0: '', r1: '' }
+export const NAME = { mimi: 'ミミ', donga: 'ドンガ親方', charin: 'チャリン', yorozu: 'ヨロズ婆', banzuke: '番付のタイコ', sailor: '船員', ganza: '黒い服の男', mugi: 'ムギ', ren: 'レン', shocho: '所長', sara: 'サラ', konoha: 'コノハ', sena: 'セナ', nagi: 'ナギ', pon: 'ポン', kotsu: 'コツ', r0: '', r1: '', tape: '', tape2: '' }
 // せりふの表情 → [まゆの角度, 口の曲がり, 口を開くか]
 export const EXP = { smile: [-.15, 1.2, 1], trouble: [-.42, -.5, 0], surprise: [-.35, .2, 1], angry: [.45, -.7, 0], serious: [.26, -.1, 0] };
 export const TIPS = ['頭の化石があれば復活できる。胴・腕・脚もそろえりゃ、わざが増えるぞ。', '黒くてかたい岩はタガネ、骨のそばはヤスリだ。あわてるなよ。', '両面岩は裏返すのを忘れるな。片面だけじゃ半分の出来だ。', 'こはくがあれば、鍛えた恐竜が姿を変えることがある。Lv8が目安だ。'];

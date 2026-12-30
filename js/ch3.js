@@ -169,6 +169,6 @@ export default [
         ＞{pet}は、じっと床を見つめている。ふんでいない。
         ＞海の底から、島の下から。前よりずっと近くで、鳴っていた。
         ミミ・困り：……ねえ。これ、わたしたちを、呼んでない？`);
-      return { after: async () => { await g.dark(); await g.card('第3章　おわり', '泥棒はレア化石を盗まない'); await g.town(true); await g.note('第3章クリア！', '第4章は、いま作っています。それまで、発掘や勝負、地鳴り祭を楽しもう。'); } };
+      return { after: async () => { await g.dark(); await g.card('第3章　おわり', '泥棒はレア化石を盗まない'); await g.town(true); await g.note('第3章クリア！', 'つぎの章へ進めます。発掘や地鳴り祭で、力をつけていこう。'); } };
     } },
 ];

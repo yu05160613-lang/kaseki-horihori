@@ -345,6 +345,21 @@ export function labset() {
   return labM = b.done();
 }
 export function stone() { if (stoneM) return stoneM; const b = new Builder(); b.ball([0, .055, 0], [.075, .055, .062], 6); b.ball([.028, .085, .01], [.045, .032, .04], 7); return stoneM = b.done(); }
+let caveM, ribM, recM, lifeM;
+export function caveset() { // 洞窟と坑道の中。色を変えて、氷にも溶岩の山にもする
+  if (caveM) return caveM; const b = new Builder(), h = i => { const v = Math.sin(i*127.1)*43758.5; return v-Math.floor(v); };
+  for (let i = 0; i < 15; i++) { const x = -3.4+i*.48; b.ball([x, .25+h(i)*.5, -2.25+h(i+40)*.25], [.55+h(i+9)*.25, .9+h(i+20)*.8, .45], 14); b.ball([x, 2.35+h(i+3)*.3, -1.9+h(i+7)*.5], [.62, .45, .7], 14); } b.box(0, 0, -2.6, 9, 3.2, .1, 15);
+  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) b.ball([s*(1.75+h(i+s*3+60)*.35), .3+h(i+70)*.4, -1.6+i*.75], [.5, .8+h(i+80)*.7, .5], 14);
+  for (let i = 0; i < 13; i++) { const x = -1.9+i*.32, y = 2.1+h(i+90)*.25, l = .25+h(i+100)*.55; b.cone([x, y, -1.55+h(i+110)*.5], [x+.02, y-l, -1.55+h(i+110)*.5], .07+.04*h(i), 9, 7); }
+  for (const [x, z, k] of [[-1.25, -1.35, 1.2], [1.22, -1.25, 1.0], [1.42, -.85, .7]]) { b.cone([x, 0, z], [x+.08, .62*k, z], .16*k, 9, 6); b.cone([x+.16*k, 0, z+.06], [x+.32*k, .38*k, z+.08], .10*k, 9, 6); }
+  b.ball([-.02, .16, -1.12], [.62, .28, .34], 11); b.box(-.02, .40, -1.12, .84, .045, .40, 11); return caveM = b.done(); // 平らな岩の台
+}
+export function ribs() { // 坑道の奥に見える、とてつもなく大きな骨と配線
+  if (ribM) return ribM; const b = new Builder(); for (const x of [-1.15, -.35, .45, 1.2]) b.tube([[x-.25, -.1, -1.5, .17], [x-.05, .9, -1.82, .19], [x+.10, 1.8, -1.6, .16], [x+.18, 2.7, -.9, .12]], 6, 11, 1); b.tube([[-2.3, 1.55, -1.95, .20], [0, 1.75, -2.0, .24], [2.3, 1.55, -1.95, .20]], 6, 11, 1);
+  [[.62, .9, 7], [.8, 1.2, 13], [-.7, 1.1, 7], [-.1, 1.4, 13]].forEach(([x, y, k], i) => b.tube([[x, 0, -1.25, .025], [x+.12, y*.5, -1.42, .025], [x-.05+.05*i, y, -1.52, .025], [x+.3, y+.7, -1.5, .025]], k, 5, 1)); return ribM = b.done();
+}
+export function recorder() { if (recM) return recM; const b = new Builder(); b.box(0, 0, 0, .34, .15, .20, 15); b.box(0, .15, 0, .30, .015, .17, 6); for (const x of [-.075, .075]) { b.tube([[x, .165, -.01, .058], [x, .180, -.01, .058]], 7, 14, 1); b.tube([[x, .180, -.01, .018], [x, .190, -.01, .018]], 6, 8, 1); } b.box(.10, .04, .102, .07, .07, .012, 13); b.box(-.06, .04, .102, .15, .07, .012, 6); return recM = b.done(); }
+export function lifebox() { if (lifeM) return lifeM; const b = new Builder(); b.box(0, 0, 0, .40, .16, .22, 15); b.box(0, .16, 0, .36, .02, .18, 14); return lifeM = b.done(); }
 let shellM, wellM;
 export function shell() { // 貝がら博物館
   if (shellM) return shellM; const b = new Builder(); b.box(0, 0, 0, 2.6, .9, 1.7, 6); b.ball([0, .92, -.05], [1.5, 1.05, .80], 7); for (let k = -3; k < 4; k++) { const a = k*.42; b.tube([[Math.sin(a)*1.45, .98, .70*Math.cos(a), .04], [Math.sin(a)*1.10, 1.58, .55*Math.cos(a), .07], [Math.sin(a)*.35, 1.95, .12, .04]], 8, 7, 2); }

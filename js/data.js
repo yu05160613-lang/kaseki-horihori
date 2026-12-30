@@ -177,8 +177,8 @@ export const SITES = [
   { n: '赤岩の谷', lv: 2, sky: ['#f6b26b','#fbe3b5'], fog: '#fbe3b5', g: '#cf9560', leaf: '#8a9a48', kind: { tree: .25, palm: 1 }, t: 'まずはここから。かわいた大地にねむる化石をさがそう。' },
   { n: '霧の大沼', lv: 7, sky: ['#7fb0a8','#d5e6d6'], fog: '#cfe2d4', g: '#6f8f62', leaf: '#4b7f55', kind: { tree: .6, palm: 1 }, t: '水辺の恐竜が多く見つかる、しめった沼地。' },
   { n: '巨木の森', lv: 6, sky: ['#69b3e0','#d9efc9'], fog: '#cfe8c4', g: '#6da34d', leaf: '#3f8f4a', kind: { tree: .8, giant: 1 }, t: '巨木がならぶ森。草食恐竜の楽園だった場所。' },
-  { n: '氷晶の雪原', lv: 14, sky: ['#7ea6dc','#eaf4fb'], fog: '#e6f1fa', g: '#dce9f2', leaf: '#8fb7b5', kind: { tree: .35, crystal: .3 }, t: '氷の下に、強い恐竜がねむっている。' },
-  { n: '紅蓮の火口', lv: 19, dark: 1, sky: ['#5b2338','#e8763f'], fog: '#b9553c', g: '#6b4038', leaf: '#5d4a3a', kind: { crystal: .35 }, t: '燃える大地。五つ目の主が待つ。' },
+  { n: '氷晶の雪原', lv: 11, sky: ['#7ea6dc','#eaf4fb'], fog: '#e6f1fa', g: '#dce9f2', leaf: '#8fb7b5', kind: { tree: .35, crystal: .3 }, t: '氷の下に、強い恐竜がねむっている。' },
+  { n: '灼熱火山', lv: 13, dark: 1, sky: ['#5b2338','#e8763f'], fog: '#b9553c', g: '#6b4038', leaf: '#5d4a3a', kind: { crystal: .35 }, t: '燃える大地。五つ目の主が待つ。' },
   { n: '創世のはざま', lv: 28, dark: 1, sky: ['#120e2e','#6a4aa8'], fog: '#5a4596', g: '#4a3f78', leaf: '#6f5fc0', kind: { crystal: .7 }, t: '主たちの力でひらいた、時のはて。' },
 ].map((s, i) => ({ ...s, i, crystal: ['#ffb347','#9dff70','#8ff27a','#b5f3ff','#ff5a1f','#9be8ff'][i], pool: i < 5 ? N.filter((d, k) => d.rare === 3 ? k%3+2 === i : k%5 === i).map(d => d.id) : N.filter(d => d.rare === 3).map(d => d.id), boss: (i < 5 ? BOSS[i] : LAST).id, phantom: PHANTOM[i].id }));
 // 物語で開く土地。主はいない
