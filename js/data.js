@@ -113,12 +113,13 @@ for (const l of LIST) { const [n, plan, type, r, s] = l.split('|'), o = po(s); a
 // 作者オリジナルのモデルを使う恐竜: 名前 → [モデル, 模様, 色]
 const MINE = { トリケラ: ['tricera', 2, ['#f3e2b8','#b87438','#3d5a45','#f6dfa0','#2f9a94','#24405e','#ffc93c','#3b3f4c','#f0e2bf','#7bf1c0']], ステゴ: ['stego', 1, ['#ece4c0','#7f9446','#3f4a3a','#5b2f45','#d8596a','#f6cf8a','#ffb52e','#4a3b3a','#f0e2bf','#b6f27a']] };
 for (const d of DINOS) if (MINE[d.n]) [d.raw, d.mark, d.c] = MINE[d.n];
+const ARTS = { トリケラ: 'tricera', ステゴ: 'stego', カルノタウルス: 'carno', ヴェロキラプトル: 'veloci', アンキロ: 'ankylo' }; for (const d of DINOS) if (ARTS[d.n]) d.art = ARTS[d.n]; // 五面図から作った新しいモデル
 export const byName = n => DINOS.find(d => d.n === n);
 
 // 進化: 「こはく」とレベルで姿が変わる
 const EVO = [['スピノ','スピノガイア',{}],['ティラノ','ティラノゴウカ',{ crystal: 1, headhorn: .8, mohawk: .8 }],['トリケラ','トリケラジュカイ',{ crystal: 1, spike: 2, brow: 1.7 }],['ステゴ','ステゴリンネ',{ plates: 1.6, tailspike: 2, crystal: .7 }],['アンキロ','アンキロヨウガン',{ armor: 2.6, club: 1.7, crystal: .7 }],['ブラキオ','ブラキオセンジュ',{ spines: 1.4, crystal: 1.2 }],['ヴェロキラプトル','ラプトルシデン',{ mohawk: 1, claw: 2.6, crystal: .7, fat: .78 }],['プテラノドン','プテラアマツ',{ crest: 2.4, span: 1.3, crystal: .6 }],['モササウルス','モササウズシオ',{ sail: 1.3, crystal: 1 }],['パラサウロロフス','パラサウコダマ',{ crest: 2.1, crystal: .8, mohawk: .4 }],['アロ','アロカグツチ',{ headhorn: 1.5, mohawk: .7, crystal: .9 }],['アマルガ','アマルガミナモ',{ spines: 3, crystal: .9 }],['テリジノ','テリジノカマイタチ',{ claw: 5.5, mohawk: .7, crystal: .8 }],['エラスモ','エラスモシンカイ',{ sail: 1.1, crystal: 1 }]];
 const deep = c => { const c2 = c.slice(); c2[1] = c[2]; c2[2] = c[1]; c2[7] = c[9]; c2[8] = '#fff3c4'; return c2; };
-for (const [from, n, x] of EVO) { const b = byName(from); const d = add({ n, plan: b.plan, raw: b.raw, type: b.type, rare: 4, o: { ...b.o, ...x }, mark: b.mark, mul: (b.mul)*1.24, c: deep(b.c), kind: 'e', stage: 1, scale: 1.12, from: b.id, glow: .25 }); b.evo = d.id; }
+for (const [from, n, x] of EVO) { const b = byName(from); const d = add({ n, plan: b.plan, raw: b.raw, art: b.art, type: b.type, rare: 4, o: { ...b.o, ...x }, mark: b.mark, mul: (b.mul)*1.24, c: deep(b.c), kind: 'e', stage: 1, scale: 1.12, from: b.id, glow: .25 }); b.evo = d.id; }
 
 // エリアの主(ボス)・ラスボス・幻
 const B = (n, plan, type, o, c, x = {}) => add({ n, plan, type, rare: 5, o, mark: o.mark ?? 1, mul: 1.3, c, kind: 'b', scale: 1.4, glow: .3, ...x });

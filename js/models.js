@@ -370,6 +370,7 @@ export function well() { // 砂漠の井戸
 }
 export function sheet() { const b = new Builder(); b.box(0, 0, 0, .17, .008, .12, 6); return b.done(); }
 
-let gems = null; export function spinoGems() { // スピノの進化後に付く結晶 [骨, 形]
-  if (gems) return gems; const a = new Builder(), b = new Builder(), h = new Builder(); crystals(a, [[.07, .355, -.08, .11], [-.07, .355, -.08, .11], [.06, .345, -.17, .09], [-.06, .345, -.17, .09]], 13); crystals(b, [[.075, .36, .05, .12], [-.075, .36, .05, .12], [.09, .315, .11, .08], [-.09, .315, .11, .08]], 13); h.both(s => h.cone([s*.055, .395, .27], [s*.12, .49, .20], .017, 13, 8, .02)); return gems = [['root', a.done({ hip: 0 })], ['chest', b.done({ hip: 0 })], ['head', h.done({ hip: 0 })]];
+const gems = new Map(); export function rigGems(R) { // 進化後に付く結晶 [骨, 形]。R.gem: [骨, 横, 高さ, 前後, 大きさ]
+  if (gems.has(R.gem)) return gems.get(R.gem); const by = {}, out = []; for (const [b, x, y, z, s] of R.gem) (by[b] ||= []).push([x, y, z, s], [-x, y, z, s]); for (const [b, L] of Object.entries(by)) { const a = new Builder(); crystals(a, L, 13); out.push([b, a.done({ hip: 0 })]); }
+  if (R.horn) { const h = new Builder(); h.both(s => h.cone([s*.055, .395, .27], [s*.12, .49, .20], .017, 13, 8, .02)); out.push(['head', h.done({ hip: 0 })]); } gems.set(R.gem, out); return out;
 }
