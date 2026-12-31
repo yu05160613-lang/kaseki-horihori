@@ -147,7 +147,7 @@ void main(){
 precision highp float; uniform float u_ol, u_sh, u_alpha, u_flash, u_lit, u_nt; uniform vec3 u_eye, u_fog, u_glow, u_tone; uniform vec2 u_fr; uniform sampler2D u_tx; varying vec3 v_n, v_w; varying vec2 v_t;
 void main(){
   float fog = smoothstep(u_fr.x,u_fr.y,length(v_w-u_eye)); if (u_sh>.5) { gl_FragColor = vec4(.05,.03,.08,.34*(1.-fog)*u_alpha); return; }
-  vec3 c = texture2D(u_tx,v_t).rgb; if (u_tone.x>0.) { vec3 c0 = c; float hi = max(c.r,max(c.g,c.b)), sat = smoothstep(.25,.50,(hi-min(c.r,min(c.g,c.b)))/(hi+.001)); float a = u_tone.x*3.1416, s = sin(a), k = cos(a); vec3 g = vec3(.57735); c = clamp(c*k+cross(g,c)*s+g*dot(g,c)*(1.-k),0.,1.); float l = dot(c,vec3(.3,.59,.11)); c = mix(c0,clamp(mix(vec3(l),c,u_tone.y)*u_tone.z,0.,1.),sat); }
+  vec3 c = texture2D(u_tx,v_t).rgb; if (u_tone.x>0.) { vec3 c0 = c; float hi = max(c.r,max(c.g,c.b)), sr = (hi-min(c.r,min(c.g,c.b)))/(hi+.001), sat = u_tone.y > 2. ? smoothstep(.08,.24,sr)*step(c.r,c.b) : smoothstep(.25,.50,sr); float a = u_tone.x*3.1416, s = sin(a), k = cos(a); vec3 g = vec3(.57735); c = clamp(c*k+cross(g,c)*s+g*dot(g,c)*(1.-k),0.,1.); float l = dot(c,vec3(.3,.59,.11)); c = mix(c0,clamp(mix(vec3(l),c,u_tone.y)*u_tone.z,0.,1.),sat); }
   if (u_ol>0.) { gl_FragColor = vec4(mix(c*.16+vec3(.015,.012,.04),u_fog,fog),u_alpha); return; }
   if (u_nt>.5) c = vec3(.80,.79,.82);
   vec3 n = normalize(v_n), v = normalize(u_eye-v_w); if (dot(n,v)<0.) n = -n; float d = dot(n,normalize(vec3(.45,.8,.45)));

@@ -113,7 +113,7 @@ for (const l of LIST) { const [n, plan, type, r, s] = l.split('|'), o = po(s); a
 // 作者オリジナルのモデルを使う恐竜: 名前 → [モデル, 模様, 色]
 const MINE = { トリケラ: ['tricera', 2, ['#f3e2b8','#b87438','#3d5a45','#f6dfa0','#2f9a94','#24405e','#ffc93c','#3b3f4c','#f0e2bf','#7bf1c0']], ステゴ: ['stego', 1, ['#ece4c0','#7f9446','#3f4a3a','#5b2f45','#d8596a','#f6cf8a','#ffb52e','#4a3b3a','#f0e2bf','#b6f27a']] };
 for (const d of DINOS) if (MINE[d.n]) [d.raw, d.mark, d.c] = MINE[d.n];
-const ARTS = { トリケラ: 'tricera', ステゴ: 'stego', カルノタウルス: 'carno', ヴェロキラプトル: 'veloci', アンキロ: 'ankylo', ティラノ: 'tyranno', ディロフォ: 'dilopho', パキケファロ: 'pachy', デイノニクス: 'deinony', テリジノ: 'therizino', アマルガ: 'amarga', パラサウロロフス: 'parasauro', モササウルス: 'mosa', ケラトサウルス: 'cerato', スティギモロク: 'stygi', ケントロ: 'kentro', スコミムス: 'sucho', タペジャラ: 'tape', アクロカント: 'acro', シュノ: 'shuno', プロトケラ: 'proto', ランフォリンクス: 'rampho', オヴィラプトル: 'ovi' }; for (const d of DINOS) if (ARTS[d.n]) d.art = ARTS[d.n]; // 五面図から作った新しいモデル
+const ARTS = { トリケラ: 'tricera', ステゴ: 'stego', カルノタウルス: 'carno', ヴェロキラプトル: 'veloci', アンキロ: 'ankylo', ティラノ: 'tyranno', ディロフォ: 'dilopho', パキケファロ: 'pachy', デイノニクス: 'deinony', テリジノ: 'therizino', アマルガ: 'amarga', パラサウロロフス: 'parasauro', モササウルス: 'mosa', ケラトサウルス: 'cerato', スティギモロク: 'stygi', ケントロ: 'kentro', スコミムス: 'sucho', タペジャラ: 'tape', アクロカント: 'acro', シュノ: 'shuno', プロトケラ: 'proto', ランフォリンクス: 'rampho', オヴィラプトル: 'ovi', オウラノ: 'ourano', エドモントニア: 'edmonto', イクチオ: 'ichthyo', ガリミムス: 'galli', アパト: 'apato', マメンチ: 'mamen', クリョロフォ: 'cryo', アロ: 'allo', ディモルフォドン: 'dimor' }; for (const d of DINOS) if (ARTS[d.n]) d.art = ARTS[d.n]; // 五面図から作った新しいモデル
 export const byName = n => DINOS.find(d => d.n === n);
 
 // 進化: 「こはく」とレベルで姿が変わる

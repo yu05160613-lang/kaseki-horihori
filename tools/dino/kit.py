@@ -4,7 +4,7 @@ import numpy as np,cv2,json,os
 from PIL import Image,ImageDraw
 from scipy import ndimage as nd
 from scipy.interpolate import PchipInterpolator
-UP='/mnt/user-data/uploads/';SHEET={'tri':'f9c87671','ste':'bf203ff9','car':'16f8fd79','vel':'41a4e696','ank':'cc5354f5','dei':'cd3e81b7','dil':'21a8f483','ama':'8c902084','mos':'e854c346','the':'bd52d00e','pac':'a2a78718','par':'a3f2bd73','rex':'57721e53','tap':'f4bcbe06','ker':'7d644b50','sty':'3bae4ed5','ken':'7526f97d','bar':'eea58e57','ovi':'fdac31f0','shu':'749ce160','pro':'1437d963','ram':'92fd03e7','acr':'efc2c5b4'}
+UP='/mnt/user-data/uploads/';SHEET={'tri':'f9c87671','ste':'bf203ff9','car':'16f8fd79','vel':'41a4e696','ank':'cc5354f5','dei':'cd3e81b7','dil':'21a8f483','ama':'8c902084','mos':'e854c346','the':'bd52d00e','pac':'a2a78718','par':'a3f2bd73','rex':'57721e53','tap':'f4bcbe06','ker':'7d644b50','sty':'3bae4ed5','ken':'7526f97d','bar':'eea58e57','ovi':'fdac31f0','shu':'749ce160','pro':'1437d963','ram':'92fd03e7','acr':'efc2c5b4','our':'659f151d','edm':'dbf3fa7d','ich':'8524112b','gal':'777eef6d','apa':'8f077f3c','mam':'7e27027b','cry':'d46fc2a9','alo':'6808fb96','dim':'8d21b331'}
 Q=2 # 絵を2倍にしてから使う
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 A3=lambda v:np.asarray(v,float)
@@ -205,7 +205,7 @@ def teeth(k,xs,lip,wid,down,tex,bone,ln=8,r=3,fwd=.15):
 def solid(k,a,b): t=np.linspace(0,1,20)[:,None,None];return k.addtex(np.repeat(A3(a)*(1-t)+A3(b)*t,14,1))
 def views(L,F,B,T): return dict(left=L,right=None)
 OUT='/home/claude/kaseki-horihori'
-def finish(k,v,**m): fixflip(k);k.build(OUT,meta=dict(art=dict(k.artout(OUT,v),key=k.key),**m))
+def finish(k,v,**m): assert len(k.B)<=22,'骨は22本まで';fixflip(k);k.build(OUT,meta=dict(art=dict(k.artout(OUT,v),key=k.key),**m))
 # ---- 二足・羽毛・とげの共通部品 ----
 def feet(k,ll,fx,C,xs,tex,r=14,ln=32,cr=11,top=33,splay=.32,bend=-.30): # 足の指3本と爪
     g=k.GY-1
