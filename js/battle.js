@@ -1,12 +1,12 @@
 // 3対3の陣形バトル。全員の「熱」を分けあい、前衛・後衛と間合いを変えながら戦う
-import { artItem, artOf } from './rig.js'; import { M } from './gl.js'; import { dinoMesh, palette } from './models.js';
+import { artItem, artOf } from './rig.js'; import { M } from './gl.js'; import { dinoMesh, palette, reso } from './models.js';
 import { get, skills, stat, adv, TYPES, FX, RANGE, trait, supText, nSkills } from './data.js'; import { sound, $, wait } from './fx.js';
 const GLOW = { N: [.45, .3, .7], W: [.2, .4, .6], G: [.2, .45, .2], F: [.6, .25, .1] }, CAP = 16;
 export function actor(sp) { return { sp, pal: palette(sp.c), glow: sp.glow ? GLOW[sp.type].map(x => x*sp.glow*1.6) : [0, 0, 0] }; }
 export class Battle {
   constructor(app, root, team, foes, o, end) {
     Object.assign(this, { app, root, o, end, t: 0, over: false, busy: true, shake: 0, sel: null, tgt: null });
-    const mk = (u, foe) => { const s = stat(u), sp = get(u.id), b = o.boss && foe && sp.id === o.boss ? 1.2 : 1; return { u, sp, nm: u.nick || sp.n, foe, max: s.hp*b, hp: s.hp*b, atk: s.atk, def: s.def, tr: trait(sp), sk: skills(sp).slice(0, nSkills(u)), a: actor(sp), px: 0, pz: 0, set: false, lx: 0, lz: 0, up: 0, fl: 0, al: 1, guard: 0, back: 0, down: 0, did: false }; };
+    const mk = (u, foe) => { const s = stat(u), sp = get(u.id), b = o.boss && foe && sp.id === o.boss ? 1.2 : 1, [eh, ea] = (foe && o.ease) || [1, 1]; return { u, sp, nm: u.nick || sp.n, foe, max: s.hp*b*eh, hp: s.hp*b*eh, atk: s.atk*ea, def: s.def, tr: trait(sp), sk: skills(sp).slice(0, nSkills(u)), a: actor(sp), px: 0, pz: 0, set: false, lx: 0, lz: 0, up: 0, fl: 0, al: 1, guard: 0, back: 0, down: 0, did: false }; };
     this.side = [team.map(u => mk(u, false)), foes.map(u => mk(u, true))]; this.form = [1, foes.length > 2 && !o.boss ? 2 : 1]; this.heat = o.heat ? [...o.heat] : [6, 6];
     if (o.boss) { const k = this.side[1].findIndex(q => q.sp.id === o.boss); this.side[1].unshift(...this.side[1].splice(k, 1)); }
     root.innerHTML = `<div class="bat"><div class="chips foe" id="c1"></div><div class="log" id="blog"></div><div id="ring" class="ring hide"><i></i><b>タップ!</b></div><div id="pops"></div><div class="bot"><div class="hbar"><b id="hh"></b><span id="ff"></span></div><div class="chips" id="c0"></div><div class="cmds" id="cmds"></div></div></div>`;
@@ -17,14 +17,14 @@ export class Battle {
   back(i) { return this.live(i).slice(this.form[i]); }
   isFront(q) { return this.front(+q.foe).includes(q); }
   // 後衛の応援。前衛が2体なら半分ずつ
-  mod(q, k) { if (!this.isFront(q)) return 1; const i = +q.foe, n = this.front(i).length; let m = 1; for (const b of this.back(i)) if (b.tr.sup[0] === 'own' && b.tr.sup[1] === k) m += b.tr.sup[2]/n; for (const b of this.back(1-i)) if (b.tr.sup[0] === 'foe' && b.tr.sup[1] === k) m += b.tr.sup[2]/n; return Math.max(.4, m); }
+  mod(q, k) { if (!this.isFront(q)) return 1; const i = +q.foe, n = this.front(i).length; let m = q.sp.core && k === 'def' ? 1+.8*this.live(i).filter(b => b.sp.reso).length : 1; for (const b of this.back(i)) if (b.tr.sup[0] === 'own' && b.tr.sup[1] === k) m += b.tr.sup[2]/n; for (const b of this.back(1-i)) if (b.tr.sup[0] === 'foe' && b.tr.sup[1] === k) m += b.tr.sup[2]/n; return Math.max(.4, m); }
   dist(a, b) { return (this.isFront(a) ? 0 : 1)+(this.isFront(b) ? 0 : 1); }
   rng(a, b) { return [1.25, 1, .7][Math.abs(a.tr.range-this.dist(a, b))]; }
   rate(a, b) { return adv(a.sp.type, b.sp.type)*this.rng(a, b); }
   say(s) { const e = $('#blog', this.root); if (e) e.textContent = s; }
   place(k) { [0, 1].forEach(i => { const L = this.live(i), f = this.front(i), b = this.back(i), d = i ? -1 : 1; L.forEach(q => { const fr = f.includes(q), g = fr ? f : b, n = g.length, j = g.indexOf(q), x = n > 1 ? (j-.5)*1.16 : (!fr ? .55*d : 0), z = (fr ? .62 : 1.62)*d; q.px += (x-q.px)*k; q.pz += (z-q.pz)*k; }); }); }
   hud() {
-    [0, 1].forEach(i => { $('#c'+i, this.root).innerHTML = this.side[i].map((q, k) => { const T = TYPES[q.sp.type], fr = this.isFront(q); return `<button data-k="${k}" class="${q.hp <= 0 ? 'ko' : fr ? 'fr' : ''} ${this.sel === q || this.tgt === q ? 'sel' : ''} ${q.did && !i ? 'did' : ''}"><em style="background:${T.c}">${T.n}</em><b>${q.nm}</b><span class="hp"><i style="width:${Math.max(0, q.hp/q.max*100)}%;${q.hp/q.max < .3 ? 'background:#ef5a4a' : ''}"></i></span><small>${q.hp <= 0 ? 'たおれた' : `${fr ? '前衛' : '後衛'} ${Math.ceil(q.hp)}${q.guard ? '🛡' : ''}${q.back ? '↩' : ''}${q.down ? '⬇' : ''}`}</small></button>`; }).join(''); $('#c'+i, this.root).querySelectorAll('button').forEach(b => b.onclick = () => this.chip(i, this.side[i][+b.dataset.k])); });
+    [0, 1].forEach(i => { $('#c'+i, this.root).innerHTML = this.side[i].map((q, k) => { const T = TYPES[q.sp.type], fr = this.isFront(q); return `<button data-k="${k}" class="${q.hp <= 0 ? 'ko' : fr ? 'fr' : ''} ${this.sel === q || this.tgt === q ? 'sel' : ''} ${q.did && !i ? 'did' : ''}"><em style="background:${T.c}">${T.n}</em><b>${q.nm}</b><span class="hp"><i style="width:${Math.max(0, q.hp/q.max*100)}%;${q.hp/q.max < .3 ? 'background:#ef5a4a' : ''}"></i></span><small>${q.hp <= 0 ? 'たおれた' : `${fr ? '前衛' : '後衛'} ${Math.ceil(q.hp)}${q.guard ? '🛡' : ''}${q.back ? '↩' : ''}${q.down ? '⬇' : ''}${q.sp.core && this.live(1).some(b => b.sp.reso) ? '🛡共鳴中' : ''}`}</small></button>`; }).join(''); $('#c'+i, this.root).querySelectorAll('button').forEach(b => b.onclick = () => this.chip(i, this.side[i][+b.dataset.k])); });
     $('#hh', this.root).textContent = `🔥 熱 ${this.heat[0]}/${CAP}`; $('#ff', this.root).textContent = `相手 🔥${this.heat[1]}`;
   }
   chip(i, q) { if (this.busy || q.hp <= 0) return; sound.tap(); if (i) { this.tgt = q; } else this.sel = q; this.menu(); }
@@ -74,14 +74,14 @@ export class Battle {
     this.hud(); await wait(420);
   }
   async check() { // たおれた恐竜の処理。勝負がついたらtrue
-    for (const i of [1, 0]) for (const c of this.side[i]) if (c.hp <= 0 && c.al === 1) { this.say(`${c.nm}はたおれた!`); sound.lose(); if (artOf(c.sp)) { this.play(c, 'ko', 1.1); await wait(1250); if (this.over) return true; } await this.tween(600, p => { c.al = Math.min(.99, 1-p*.98); c.up = artOf(c.sp) ? 0 : -p*.25; }); }
+    for (const i of [1, 0]) for (const c of this.side[i]) if (c.hp <= 0 && c.al === 1) { this.say(c.sp.reso ? (this.live(i).some(q => q.sp.reso) ? '共鳴が弱まった! ガルドの守りが下がった!' : '共鳴が止まった! 今なら本体に効くぞ!') : `${c.nm}はたおれた!`); if (c.sp.reso) sound.crack(); sound.lose(); if (c.sp.reso) await wait(700); if (artOf(c.sp)) { this.play(c, 'ko', 1.1); await wait(1250); if (this.over) return true; } await this.tween(600, p => { c.al = Math.min(.99, 1-p*.98); c.up = artOf(c.sp) ? 0 : -p*.25; }); }
     for (const i of [1, 0]) if (!this.live(i).length) { await this.finish(i === 1); return true; } this.hud(); return false;
   }
   play(c, n, s) { c.act = { n, t0: performance.now(), d: s*1000 }; }
   async finish(win) { this.busy = true; this.live(win ? 0 : 1).forEach(c => this.play(c, 'win', 2.2)); this.say(win ? '勝利!' : 'まけてしまった…'); win ? sound.win() : 0; await wait(1100); if (this.over) return; this.over = true; this.end(win); }
   scene(dt) {
     this.t += dt; this.shake = Math.max(0, this.shake-dt); this.place(Math.min(1, dt*7)); const items = [], R = this.app.R;
-    [0, 1].forEach(i => this.side[i].forEach((c, k) => { if (c.al <= .05) return; const s = Math.min(1.45, c.sp.scale)*.94, on = !this.busy && (c === this.sel || c === this.tgt); const T0 = this.t+i*1.7+k, q = c.act && (performance.now()-c.act.t0)/c.act.d; if (q >= 1 && c.act.n !== 'ko') c.act = null; items.push({ ...(artOf(c.sp) ? artItem(c.sp, { t: T0, seed: i*3+k, act: c.act && { n: c.act.n, p: Math.min(1, q) } }) : { mesh: dinoMesh(c.sp, R), pal: c.a.pal }), mark: c.sp.mark, glow: on ? (i ? [.8, .3, .1] : [.7, .6, .2]) : c.a.glow, time: this.t+i*1.7+k, walk: Math.abs(c.lz) > .3 ? 1 : 0, outline: .0035, shadow: c.al > .9, alpha: c.al, flash: c.fl*.8, m: M.trs(c.px+c.lx, c.up, c.pz+c.lz, i ? -.42 : Math.PI-.42, s) }); }));
+    [0, 1].forEach(i => this.side[i].forEach((c, k) => { if (c.al <= .05) return; const s = Math.min(1.45, c.sp.scale)*.94, on = !this.busy && (c === this.sel || c === this.tgt); const T0 = this.t+i*1.7+k, q = c.act && (performance.now()-c.act.t0)/c.act.d; if (q >= 1 && c.act.n !== 'ko') c.act = null; items.push({ ...(artOf(c.sp) ? artItem(c.sp, { t: T0, seed: i*3+k, act: c.act && { n: c.act.n, p: Math.min(1, q) } }) : { mesh: c.sp.prop ? reso() : dinoMesh(c.sp, R), pal: c.a.pal }), mark: c.sp.mark, glow: on ? (i ? [.8, .3, .1] : [.7, .6, .2]) : c.a.glow, time: this.t+i*1.7+k, walk: Math.abs(c.lz) > .3 ? 1 : 0, outline: .0035, shadow: c.al > .9, alpha: c.al, flash: c.fl*.8, m: M.trs(c.px+c.lx, c.up, c.pz+c.lz, i ? -.42 : Math.PI-.42, s) }); }));
     const j = () => (Math.random()-.5)*this.shake*.14, z = (this.cine ? .9 : 1)*1.16, w = Math.max(1, .56/(innerWidth/innerHeight));
     return { items, cam: { eye: [(-1.0+Math.sin(this.t*.25)*.12)*z+j(), 3.0*z*w+j(), 6.1*z*w], at: [.1+j(), -.12, .25], fov: .68 } };
   }

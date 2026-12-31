@@ -21,10 +21,11 @@ export const PEOPLE = {
   nagi: { hair: 'pony', fringe: 2, coat: 1, sleeve: 1, tall: 1.06, face: [-.18, .3, 0], c: ['#f1cfb2', '#4a5568', '#7c94a8', '#4c5a70', '#4a3a34', '#7c94a8', '#e9e2d0', '#5a7f8a'] },
   pon: { hat: 'cap', hair: 'short', fringe: 1, wide: 1.5, big: 1.25, tall: .92, scarf: 1, face: [-.20, .8, 1], c: ['#f0c096', '#3a2a24', '#4a4458', '#37324a', '#2c2433', '#4a4458', '#e0574a', '#6a4a2a'] },
   kotsu: { hat: 'cap', hair: 'messy', fringe: 0, sleeve: 1, wide: .86, tall: 1.20, scarf: 1, face: [-.35, -.2, 0], c: ['#efcfae', '#8a7a5a', '#4a4458', '#37324a', '#2c2433', '#4a4458', '#5fb3a2', '#4a6a8a'] },
+  papa: { hair: 'messy', fringe: 0, scarf: 1, pouch: 1, sleeve: 0, tall: 1.18, wide: 1.12, big: 1.1, face: [-.08, 1.1, 1], c: ['#f1c79f', '#7a3f22', '#c9632e', '#4b5468', '#54382a', '#b98f4a', '#f6e6c4', '#2f8a7a'] },
   r0: { hat: 'straw', fringe: 1, pack: 1, shorts: 1, face: [-.15, 1, 1], c: ['#f0c096', '#6a4028', '#7fa348', '#7a6248', '#5a3f2e', '#e8cc7e', '#fbeed0', '#6a8a3a'] },
   r1: { hat: 'cap', hair: 'short', pouch: 1, wide: 1.12, face: [.20, .7, 0], c: ['#d49a6c', '#2f2422', '#4a7db3', '#54525e', '#3d302c', '#dd7a36', '#f7ead2', '#5a4632'] },
 };
-export const NAME = { mimi: 'ミミ', donga: 'ドンガ親方', charin: 'チャリン', yorozu: 'ヨロズ婆', banzuke: '番付のタイコ', sailor: '船員', ganza: '黒い服の男', mugi: 'ムギ', ren: 'レン', shocho: '所長', sara: 'サラ', konoha: 'コノハ', sena: 'セナ', nagi: 'ナギ', pon: 'ポン', kotsu: 'コツ', r0: '', r1: '', tape: '', tape2: '' }
+export const NAME = { mimi: 'ミミ', donga: 'ドンガ親方', charin: 'チャリン', yorozu: 'ヨロズ婆', banzuke: '番付のタイコ', sailor: '船員', ganza: '黒い服の男', mugi: 'ムギ', ren: 'レン', shocho: '所長', sara: 'サラ', konoha: 'コノハ', sena: 'セナ', nagi: 'ナギ', pon: 'ポン', kotsu: 'コツ', r0: '', r1: '', tape: '', tape2: '', papa: '父' }
 // せりふの表情 → [まゆの角度, 口の曲がり, 口を開くか]
 export const EXP = { smile: [-.15, 1.2, 1], trouble: [-.42, -.5, 0], surprise: [-.35, .2, 1], angry: [.45, -.7, 0], serious: [.26, -.1, 0] };
 export const TIPS = ['頭の化石があれば復活できる。胴・腕・脚もそろえりゃ、わざが増えるぞ。', '黒くてかたい岩はタガネ、骨のそばはヤスリだ。あわてるなよ。', '両面岩は裏返すのを忘れるな。片面だけじゃ半分の出来だ。', 'こはくがあれば、鍛えた恐竜が姿を変えることがある。Lv8が目安だ。'];
