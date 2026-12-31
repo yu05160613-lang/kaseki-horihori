@@ -4,7 +4,7 @@ import numpy as np,cv2,json,os
 from PIL import Image,ImageDraw
 from scipy import ndimage as nd
 from scipy.interpolate import PchipInterpolator
-UP='/mnt/user-data/uploads/';SHEET={'tri':'f9c87671','ste':'bf203ff9','car':'16f8fd79','vel':'41a4e696','ank':'cc5354f5','dei':'cd3e81b7','dil':'21a8f483','ama':'8c902084','mos':'e854c346','the':'bd52d00e','pac':'a2a78718','par':'a3f2bd73','rex':'57721e53','tap':'f4bcbe06','ker':'7d644b50','sty':'3bae4ed5','ken':'7526f97d','bar':'eea58e57'}
+UP='/mnt/user-data/uploads/';SHEET={'tri':'f9c87671','ste':'bf203ff9','car':'16f8fd79','vel':'41a4e696','ank':'cc5354f5','dei':'cd3e81b7','dil':'21a8f483','ama':'8c902084','mos':'e854c346','the':'bd52d00e','pac':'a2a78718','par':'a3f2bd73','rex':'57721e53','tap':'f4bcbe06','ker':'7d644b50','sty':'3bae4ed5','ken':'7526f97d','bar':'eea58e57','ovi':'fdac31f0','shu':'749ce160','pro':'1437d963','ram':'92fd03e7','acr':'efc2c5b4'}
 Q=2 # 絵を2倍にしてから使う
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 A3=lambda v:np.asarray(v,float)
@@ -111,7 +111,7 @@ class Dino:
         def hc(LL,lower,w):
             base=tcol(LL,0) if not lower else col(LL)
             def g(a,b,x,i,j):
-                s=base(a,b,x,np.interp(i,np.arange(N),ff),j/m1*m*np.interp(i,np.arange(N),tm)/np.pi) if not lower else base(a,b,x,i,j);q=np.clip((j-m1)/m2,0,1)[...,None];inn=a0*(1-q)+(a1 if lower else (a0+a1)/2)*q;s=np.where((j>m1+.02)[...,None],inn,s)
+                s=base(a,b,x,np.interp(i,np.arange(N),ff),j/m1*m*np.interp(i,np.arange(N),tm)/np.pi) if not lower else base(a,b,x,i,j);q=np.clip((j-m1)/m2,0,1)[...,None];inn=a0*(1-q)+(a1 if lower else (a0+a1)/2)*q;s=np.where(((j>m1+.02)&(a<getattr(k,'inx',9e3)))[...,None],inn,s)
                 if pal is not None: q=(ss(.80,.88,j/m1)*ss(pal[1],pal[1]-14,a))[...,None];s=s*(1-q)+(a0*.6+a1*.4)*q
                 return s
             return g
@@ -224,3 +224,15 @@ def spike(k,name,a,b,la,lb,r,tex,bone,lift=.35,n=6,m=6,mir=True): # aからbへ�
     p=k.un(a[0],a[1],la);v=k.un(b[0],b[1],lb)-p;ln=np.linalg.norm(v);d=norm(v/ln+A3([0,lift,0]));k.nub(name,p,d,ln*k.S,r,tex,bone,up=(1,0,0),bend=v/ln-d,n=n,m=m,mir=mir)
 def lat(k,x,y): # 胴の表面の横位置
     i=np.abs((k.G[:,0]+k.G[:,2])/2-x).argmin();g=k.G[i];t=((g[1]+g[3])/2-y)/((g[3]-g[1])/2);return g[4]*np.sqrt(max(0.05,1-t*t))
+def wing(k,LE,TE,cx,x0,y0,fx,F,hy,no,J,rt,box,th=(0,8,7,2.2,1.6,1.3,.3),droop=16,er=3.5): # つばさ: 真上の絵を貼った、うすい膜
+    LE,TE=A3(LE),A3(TE);fl,ft=PchipInterpolator(*LE.T),PchipInterpolator(*TE.T);e=LE[-1,0];X=np.r_[LE[0,0],np.linspace(LE[0,0]+18,e*.95,15),e*.98,e];v=np.array([0,.05,.13,.28,.5,.75,1.]);hy=PchipInterpolator(*A3(hy).T)
+    wl=k.layer(k.poly([(cx+a,b) for a,b in LE]+[(cx+a,b) for a,b in TE[::-1]]),er,no=no,nod=1);n,m=len(X),len(v);V=[];U=[];d=1.5;bx,by,bw,bh=box;gx,gy=np.meshgrid(bx+np.arange(int(bw*d))/d,by+np.arange(int(bh*d))/d);tx=k.addtex(k.samp(wl,gx,gy))
+    for s in(1,-1):
+        for a in X:
+            for q,t in zip(v,th): y=fl(a)*(1-q)+ft(a)*q;V.append(k.un(x0+(y-y0)*fx,hy(a)+droop*q*(1-a/600)-s*t*(1-.75*a/e),a*F));U.append(((cx+a-bx)*d,(y-by)*d))
+    V=A3(V);N=n*m;T=[]
+    for s in(0,1):
+        for i in range(n-1):
+            for j in range(m-1): p=s*N+i*m+j;t=[(p,p+m,p+1),(p+1,p+m,p+m+1)];T+=t if s==0 else [q[::-1] for q in t]
+    for i in range(n-1): p=i*m+m-1;T+=[(p,p+m,N+p),(N+p,p+m,N+p+m)]
+    x=V[:,0]*k.S;w0=1-ss(LE[0,0]*F,LE[0,0]*F+42,x);w2=ss(J[0]-40,J[0]+45,x);w3=ss(J[1]-45,J[1]+45,x);r=ss(rt[0],rt[1],k.CX-V[:,2]*k.S);k.add('wing',V,T,U,tx,k.bw(len(V),[('root',w0*r),('chest',w0*(1-r)),('armL',(1-w0)*(1-w2)),('foreL',(1-w0)*w2*(1-w3)),('handL',(1-w0)*w3)]))
