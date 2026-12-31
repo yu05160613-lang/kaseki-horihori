@@ -1,7 +1,7 @@
-import sys;from playwright.sync_api import sync_playwright;from PIL import Image
+import sys;sys.tracebacklimit=0;from playwright.sync_api import sync_playwright;from PIL import Image
+key,L,cols=sys.argv[1],eval(sys.argv[2]),int(sys.argv[3]);out=sys.argv[4] if len(sys.argv)>4 else 'web.png'
 with sync_playwright() as p:
-    b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']);g=b.new_context(viewport={'width':560,'height':900},service_workers='block').new_page();g.on('pageerror',lambda e:print('ERR',e));g.on('console',lambda m:m.type in('error','warning') and print('C',m.text[:600]));g.goto('http://localhost:8124/dino.html');g.wait_for_function('window.__v&&__v.ready',timeout=60000);g.evaluate("__v.run=false");g.wait_for_timeout(300)
-    J=eval(sys.argv[1]);I=[]
-    for j in J:
-        g.evaluate("(j)=>{Object.assign(__v,{act:'idle',cmp:0,zoom:1,at:0,ph:0,tex:1,ol:1,lit:1,wire:0,evo:0},j);__v.frame()}",j);g.locator('#v').screenshot(path='_w.png');I.append(Image.open('_w.png').convert('RGB'))
-    w,h=I[0].size;c=int(sys.argv[2]);O=Image.new('RGB',(c*w,((len(I)+c-1)//c)*h));[O.paste(m,(i%c*w,i//c*h)) for i,m in enumerate(I)];O.save('web.png')
+    b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']);g=b.new_context(viewport={'width':560,'height':900},service_workers='block').new_page();g.on('pageerror',lambda e:print('ERR',e,(e.stack or '')[:400]));g.on('console',lambda m:m.type=='error' and print('C',m.text[:300]));g.goto(f'http://localhost:8124/dino.html?d={key}');g.wait_for_function('window.__v&&__v.ready',timeout=60000);I=[];g.add_style_tag(content='#c{display:none!important}#v{height:450px;flex:none!important}#inf{display:none}');g.wait_for_timeout(300)
+    for o in L:
+        d=dict(yaw=.7,pit=.15,zoom=1,act='idle',t=1,at=0,ph=0,cmp=0,tex=1,ol=1,lit=1,wire=0,evo=0,run=False,view='斜め');d.update({q:v for q,v in o.items() if q!='box'});g.evaluate("(d)=>{const c=d.cmp;Object.assign(__v,d);__v.run=false;__v.frame()}",d);g.wait_for_timeout(60);g.evaluate("__v.frame()");g.locator('#v').screenshot(path='_w.png');m=Image.open('_w.png').convert('RGB');b=o.get('box');I.append(m.crop(b).resize((560,450)) if b else m.copy())
+    w,h=I[0].size;O=Image.new('RGB',(cols*w,((len(I)+cols-1)//cols)*h));[O.paste(m,(i%cols*w,i//cols*h)) for i,m in enumerate(I)];O.save(out)

@@ -4,7 +4,7 @@ import numpy as np,cv2,json,os
 from PIL import Image,ImageDraw
 from scipy import ndimage as nd
 from scipy.interpolate import PchipInterpolator
-UP='/mnt/user-data/uploads/';SHEET={'tri':'f9c87671','ste':'bf203ff9','car':'16f8fd79','vel':'41a4e696','ank':'cc5354f5'}
+UP='/mnt/user-data/uploads/';SHEET={'tri':'f9c87671','ste':'bf203ff9','car':'16f8fd79','vel':'41a4e696','ank':'cc5354f5','dei':'cd3e81b7','dil':'21a8f483','ama':'8c902084','mos':'e854c346','the':'bd52d00e','pac':'a2a78718','par':'a3f2bd73','rex':'57721e53'}
 Q=2 # 絵を2倍にしてから使う
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 A3=lambda v:np.asarray(v,float)
@@ -206,3 +206,21 @@ def solid(k,a,b): t=np.linspace(0,1,20)[:,None,None];return k.addtex(np.repeat(A
 def views(L,F,B,T): return dict(left=L,right=None)
 OUT='/home/claude/kaseki-horihori'
 def finish(k,v,**m): fixflip(k);k.build(OUT,meta=dict(art=dict(k.artout(OUT,v),key=k.key),**m))
+# ---- 二足・羽毛・とげの共通部品 ----
+def feet(k,ll,fx,C,xs,tex,r=14,ln=32,cr=11,top=33,splay=.32,bend=-.30): # 足の指3本と爪
+    g=k.GY-1
+    for i,x in enumerate(xs):
+        sx=splay*(i-1)
+        k.tube('toe',[[fx+40,g-top,fx+42,g,r-1,C+(x-C)*.45],[fx+20,g-top+3,fx+20,g,r,C+(x-C)*.78],[fx+2,g-top+11,fx+1,g,r-1,x]],ll,'footL',cap=(2,5),n=5,m=5)
+        k.nub('claw',k.un(fx,g-12,x),[sx,-.12,1],ln,cr,tex,'footL',up=(0,1,0),bend=(0,bend,0),n=5,m=7)
+def jawtube(k,JW,jl,x0,dens=2.2,c=(170,72,84)): # 口を開けた絵の下あご
+    def jc(a,b,x,i,j): s=k.samp(jl,a,b);q=(ss(2.2,1.2,j)*ss(x0+15,x0,a))[...,None];return s*(1-q)+A3(c)*q
+    k.tube('mid',JW,jl,'jaw',n=14,m=9,cap=(3,2),mid=True,color=jc,dens=dens,ey=.8)
+def fluff(k,items,col,out=.45,n=2,m=5,flat=.35): # 羽毛: (絵のx,上からの角度,長さ,太さ) を体の表面に寝かせて置く
+    t=solid(k,A3(col)*1.0,np.clip(A3(col)*1.10,0,255));cc=(k.G[:,:2]+k.G[:,2:4])/2
+    for x,a,ln,r in items:
+        i=int(np.clip(np.abs(cc[:,0]-x).argmin(),1,len(cc)-2));g=k.G[i:i+1];cx,cy,X=k.ringpos(g,np.radians([[a]]));p=k.un(cx[0,0],cy[0,0],X[0,0]);ax=k.un(*cc[i+1])-k.un(*cc[i-1]);ax=norm(ax);o=p-k.un(*cc[i]);o=norm(o-ax*(o@ax));k.nub('fluff',p-o*r*.25/k.S,ax+o*out,ln,r,t,k.ride(cc[i,0]),up=o,n=n,m=m,flat=flat,mir=X[0,0]>.5)
+def spike(k,name,a,b,la,lb,r,tex,bone,lift=.35,n=6,m=6,mir=True): # aからbへ、上へふくらんで曲がるとげ
+    p=k.un(a[0],a[1],la);v=k.un(b[0],b[1],lb)-p;ln=np.linalg.norm(v);d=norm(v/ln+A3([0,lift,0]));k.nub(name,p,d,ln*k.S,r,tex,bone,up=(1,0,0),bend=v/ln-d,n=n,m=m,mir=mir)
+def lat(k,x,y): # 胴の表面の横位置
+    i=np.abs((k.G[:,0]+k.G[:,2])/2-x).argmin();g=k.G[i];t=((g[1]+g[3])/2-y)/((g[3]-g[1])/2);return g[4]*np.sqrt(max(0.05,1-t*t))
