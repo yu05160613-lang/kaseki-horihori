@@ -4,7 +4,7 @@ import numpy as np,cv2,json,os
 from PIL import Image,ImageDraw
 from scipy import ndimage as nd
 from scipy.interpolate import PchipInterpolator
-UP='/mnt/user-data/uploads/';SHEET={'tri':'f9c87671','ste':'bf203ff9','car':'16f8fd79','vel':'41a4e696','ank':'cc5354f5','dei':'cd3e81b7','dil':'21a8f483','ama':'8c902084','mos':'e854c346','the':'bd52d00e','pac':'a2a78718','par':'a3f2bd73','rex':'57721e53'}
+UP='/mnt/user-data/uploads/';SHEET={'tri':'f9c87671','ste':'bf203ff9','car':'16f8fd79','vel':'41a4e696','ank':'cc5354f5','dei':'cd3e81b7','dil':'21a8f483','ama':'8c902084','mos':'e854c346','the':'bd52d00e','pac':'a2a78718','par':'a3f2bd73','rex':'57721e53','tap':'f4bcbe06','ker':'7d644b50','sty':'3bae4ed5','ken':'7526f97d','bar':'eea58e57'}
 Q=2 # 絵を2倍にしてから使う
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 A3=lambda v:np.asarray(v,float)
@@ -174,7 +174,7 @@ class Dino:
         vb=np.concatenate(vb);ib=np.concatenate(ib).astype('<u2');R=out+'/';open(R+f'models/{k.key}5.dat','wb').write(np.array([n,ib.size],'<u4').tobytes()+vb.tobytes()+ib.tobytes());json.dump(dict(bones=k.B,fo=FO,tris=len(ib),**meta),open(R+f'models/{k.key}5.json','w'),separators=(',',':'));Image.fromarray(TEX.clip(0,255).astype('uint8')).save(R+f'tex/{k.key}5.jpg',quality=90,subsampling=0);print(k.key,'頂点',n,'三角形',len(ib),'密度',round(f,2))
     def artout(k,out,views): # 比べるための元の絵。views: 名前→(切り抜く範囲, 中心x, 足もとy)
         o={}
-        for n,(b,cx,gy) in views.items(): c=k.sheet.crop(b);w=Image.new('RGB',c.size,'white');w.paste(c,(0,0),c);w.save(f'{out}/tex/art/{k.key}-{n}.jpg',quality=88);o[n]=[cx-b[0],gy-b[1],k.S]
+        for n,(b,cx,gy,*sc) in views.items(): c=k.sheet.crop(b);w=Image.new('RGB',c.size,'white');w.paste(c,(0,0),c);w.save(f'{out}/tex/art/{k.key}-{n}.jpg',quality=88);o[n]=[cx-b[0],gy-b[1],round(k.S*(sc[0] if sc else 1),1)]
         return o
 def ribmask(k,R,grow=1.5):
     G=k.rings([list(r) for r in R],80,(4,4));P=[tuple(p) for p in G[:,:2]]+[tuple(p) for p in G[::-1,2:4]];im=Image.new('L',(k.W,k.H));d=ImageDraw.Draw(im)
