@@ -4,7 +4,7 @@ import numpy as np,cv2,json,os
 from PIL import Image,ImageDraw
 from scipy import ndimage as nd
 from scipy.interpolate import PchipInterpolator
-UP='/mnt/user-data/uploads/';SHEET={'tri':'f9c87671','ste':'bf203ff9','car':'16f8fd79','vel':'41a4e696','ank':'cc5354f5','dei':'cd3e81b7','dil':'21a8f483','ama':'8c902084','mos':'e854c346','the':'bd52d00e','pac':'a2a78718','par':'a3f2bd73','rex':'57721e53','tap':'f4bcbe06','ker':'7d644b50','sty':'3bae4ed5','ken':'7526f97d','bar':'eea58e57','ovi':'fdac31f0','shu':'749ce160','pro':'1437d963','ram':'92fd03e7','acr':'efc2c5b4','our':'659f151d','edm':'dbf3fa7d','ich':'8524112b','gal':'777eef6d','apa':'8f077f3c','mam':'7e27027b','cry':'d46fc2a9','alo':'6808fb96','dim':'8d21b331','pen':'7b3d7412','mon':'6bb318ef','lam':'e8d3e9c4','lio':'c2e7392d','mir':'d83168a4'}
+UP='/mnt/user-data/uploads/';SHEET={'tri':'f9c87671','ste':'bf203ff9','car':'16f8fd79','vel':'41a4e696','ank':'cc5354f5','dei':'cd3e81b7','dil':'21a8f483','ama':'8c902084','mos':'e854c346','the':'bd52d00e','pac':'a2a78718','par':'a3f2bd73','rex':'57721e53','tap':'f4bcbe06','ker':'7d644b50','sty':'3bae4ed5','ken':'7526f97d','bar':'eea58e57','ovi':'fdac31f0','shu':'749ce160','pro':'1437d963','ram':'92fd03e7','acr':'efc2c5b4','our':'659f151d','edm':'dbf3fa7d','ich':'8524112b','gal':'777eef6d','apa':'8f077f3c','mam':'7e27027b','cry':'d46fc2a9','alo':'6808fb96','dim':'8d21b331','pen':'7b3d7412','mon':'6bb318ef','lam':'e8d3e9c4','lio':'c2e7392d','mir':'d83168a4','ela':'e466560e','kam':'27f9b3fa','dch':'cc78576f','cen':'2f8f845a','con':'529a4b30','tro':'31ec11cb','nod':'a0fccacb'}
 Q=2 # 絵を2倍にしてから使う
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 A3=lambda v:np.asarray(v,float)
@@ -77,7 +77,7 @@ class Dino:
         c=(k.G[:,:2]+k.G[:,2:4])/2;i=np.abs(c[:,0]-x).argmin();W=np.zeros(len(k.B))
         for b,w in k.WB: W[k.ID[b]]+=w[i]
         return W
-    def shell(k,R,L,chain,m=12,n=60,ex=.95,ey=.9,dens=1.6,top=None,lobes=None): # 甲羅: 上半分だけのドームと、下のふち
+    def shell(k,R,L,chain,m=12,n=60,ex=.95,ey=.9,dens=1.6,top=None,lobes=None,snow=None): # 甲羅: 上半分だけのドームと、下のふち
         G=k.rings(R,n,(3,2),2)
         if lobes is not None:
             for g in G:
@@ -87,7 +87,10 @@ class Dino:
         def col(A,B,X,i,j):
             s=k.samp(L,A,np.minimum(B,np.interp(i,np.arange(N),G[:,3])-1))
             if top is None: return s
-            cxm=np.interp(i,np.arange(N),G[:,0]);tx=np.interp(cxm,*A3(top['mx']).T);hw=np.interp(tx,*A3(top['hw']).T);w=np.maximum(np.interp(i,np.arange(N),G[:,4]),1);c=k.samp(top['L'],tx,top['cy']-np.clip(np.abs(X)/w,0,1)*hw);al=ss(top['th'][1],top['th'][0],j/m)[...,None];return s*(1-al)+c*al
+            cxm=np.interp(i,np.arange(N),G[:,0]);tx=np.interp(cxm,*A3(top['mx']).T);hw=np.interp(tx,*A3(top['hw']).T);w=np.maximum(np.interp(i,np.arange(N),G[:,4]),1);c=k.samp(top['L'],tx,top['cy']-np.clip(np.abs(X)/w,0,1)*hw);al=ss(top['th'][1],top['th'][0],j/m)[...,None];s=s*(1-al)+c*al
+            if snow: # うしろのふちに積もった雪
+                d=G[-3,0]-cxm-1.6*np.sin(j*4.3)-1.1*np.sin(j*9.1+1);f=ss(.90,.74,j/m);q=(ss(snow+1,snow-1,d)*f)[...,None];l=(np.exp(-((d-snow-1)/1.3)**2)*f*.75)[...,None];s=s*(1-l)+A3((30,40,62))*l;s=s*(1-q)+A3((172,214,236))*(.93+.07*np.sin(j*3.3))[...,None]*q
+            return s
         im,uv=k.strip(cx,cy,x,col,dens);M=m+3;T=[(i*M+j,i*M+j+1,(i+1)*M+j) for i in range(N-1) for j in range(M-1)]+[(i*M+j+1,(i+1)*M+j+1,(i+1)*M+j) for i in range(N-1) for j in range(M-1)];sg=np.linspace(0,1,N);V=k.un(cx,cy,x).reshape(-1,3);k.add('mid',V,T,uv.reshape(-1,2),k.addtex(im),k.bw(len(V),[(b,np.repeat(w,M)) for b,w in chain(G,sg)]));return G
     # ---- 頭つきの胴 ----
     def body(k,R,L,chain,kh,mouth,eye,n=52,m=14,cap=(5,3),ex=.92,ey=.95,dens=1.6,hd=2.3,shutL=None,lid=((74,20,30),(176,74,86)),top=None,mn=14,nh=22,wd=.045,pal=None):
@@ -195,6 +198,9 @@ def disc(k,F,Bk,C,CB,y0,art_x,r0,rim,phis,validF,validB,bone,th=3.,nr=6,na=26,wa
         for i in range(W):
             idx=np.where(v[:,i])[0]
             if len(idx): j=np.searchsorted(idx,np.arange(H)).clip(0,len(idx)-1);s=idx[j];s=np.where(np.arange(H)>idx[-1],idx[-1],s);o[:,i]=I[s,i]
+        gc=np.where(v.mean(0)>.3)[0]
+        if len(gc):
+            for i in np.where(v.mean(0)<=.3)[0]: o[:,i]=o[:,gc[np.abs(gc-i).argmin()]]
         bad=~v;b=np.stack([nd.gaussian_filter(o[...,q],(5,1.2)) for q in range(3)],2);o[bad]=b[bad];return k.addtex(o)
     V=[];U=[];M=nr+1
     for i in range(na+1):

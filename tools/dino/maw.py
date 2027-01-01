@@ -1,6 +1,6 @@
 # 口の共通部品: 上下のくちびるの線で頭を切り分け、歯ぐき・立体の歯・舌を入れる
 from kit import *
-def maw(k,R,L,chain,kh,U,D,C,shutL=None,top=None,hd=2.3,n=52,m=14,ex=.92,ey=.95,dens=1.6,wd=.045,mu=13,ml=7,step=8.5,tl=(.92,.72),gum=.80,tooth=((226,212,184),(255,250,236)),tongue=True):
+def maw(k,R,L,chain,kh,U,D,C,shutL=None,top=None,hd=2.3,n=52,m=14,ex=.92,ey=.95,dens=1.6,wd=.045,mu=13,ml=7,step=8.5,tl=(.92,.72),gum=.80,tooth=((226,212,184),(255,250,236)),tongue=(206,104,114)):
     U,D=A3(U),A3(D);xc,yc=C;G=k.rings(R,n,(5,3),4);c=(G[:,:2]+G[:,2:4])/2;sg=np.r_[0,np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))];sg/=sg[-1];h=int(np.argmax(c[:,0]>kh));k.G=G;NG=len(G)
     ring=lambda f:np.stack([np.interp(f,np.arange(NG),G[:,a]) for a in range(6)],1);fine=np.linspace(0,np.pi,1441)
     uy=lambda x:np.interp(x,*U.T);dy=lambda x:np.interp(x,*D.T)
@@ -55,12 +55,12 @@ def maw(k,R,L,chain,kh,U,D,C,shutL=None,top=None,hd=2.3,n=52,m=14,ex=.92,ey=.95,
         # 歯: くちびるの線にそって、口先の真ん中から口角まで並べる
         s0=4 if not low else 8;P=np.stack([CX[s0:ic+1,mm],CY[s0:ic+1,mm],X[s0:ic+1,mm]],1);al=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))];at=lambda s:np.array([np.interp(s,al,P[:,q]) for q in range(3)])
         wt=k._wt if hasattr(k,'_wt') else solid(k,*tooth);k._wt=wt;s=step*(.5 if not low else .55);sgn=1 if low else -1
-        while s<al[-1]-step*.9:
+        while step and s<al[-1]-step*.9:
             p=at(s);f=ss(al[-1],al[-1]*.45,s);sz=step*(.62+.38*f);d_=at(min(s+2,al[-1]))-at(max(s-2,0));d_=d_/(np.linalg.norm(d_)+1e-9);tn=np.array([d_[2],0,-d_[0]]) # 体の座標 (横,高さ,前)
             o=norm(np.array([-tn[2],0,tn[0]]));o=o if o[0]*1+(.01 if s<step else 0)>0 or s<step else -o
             if s<step: o=norm(np.array([.25,0,1.]))
             bh=max(dy(p[0])-uy(p[0]),3);ln=np.clip(bh*(tl[1] if low else tl[0])*(.9+.18*(int(s/step)%2)),sz*.75,sz*2.1);io=3.2 if low else 1.2
             a=k.un(p[0],p[1]+(2 if low else -2),max(p[2],0))-o*[1,1,1]*(io/k.S);a[0]=max(a[0],sz*.5/k.S if s<step else a[0]);k.nub('tooth',a,norm(np.array([-o[0]*.10,sgn,-o[2]*.10])),ln+2,sz*.56,wt,'jaw' if low else 'head',up=tuple(o),n=3,m=6,flat=.55);s+=sz
     if tongue:
-        xs=np.linspace(D[0,0]+12,xc+2,6);wd_=np.interp(xs,Gh[:ic+1,0],Gh[:ic+1,4]);TR=[[x,mid(x)-1-2*np.sin(np.pi*min(i/4,1)),x+3,dy(x)+2,max(w*g,4)] for i,(x,w,g) in enumerate(zip(xs,wd_,(.28,.42,.48,.48,.46,.40)))];tc_=lambda a,b,x,i,j:A3((206,104,114))*(1-.22*np.exp(-(x/2.2)**2))[...,None];k.tube('mid',TR,None,'jaw',n=8,m=5,cap=(6,.6),mid=True,color=tc_,dens=1)
+        xs=np.linspace(D[0,0]+12,xc+2,6);wd_=np.interp(xs,Gh[:ic+1,0],Gh[:ic+1,4]);TR=[[x,mid(x)-1-2*np.sin(np.pi*min(i/4,1)),x+3,dy(x)+2,max(w*g,4)] for i,(x,w,g) in enumerate(zip(xs,wd_,(.28,.42,.48,.48,.46,.40)))];tc_=lambda a,b,x,i,j:A3(tongue)*(1-.22*np.exp(-(x/2.2)**2))[...,None];k.tube('mid',TR,None,'jaw',n=8,m=5,cap=(6,.6),mid=True,color=tc_,dens=1)
     return G
