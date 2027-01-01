@@ -4,7 +4,7 @@ import numpy as np,cv2,json,os
 from PIL import Image,ImageDraw
 from scipy import ndimage as nd
 from scipy.interpolate import PchipInterpolator
-UP='/mnt/user-data/uploads/';SHEET={'tri':'f9c87671','ste':'bf203ff9','car':'16f8fd79','vel':'41a4e696','ank':'cc5354f5','dei':'cd3e81b7','dil':'21a8f483','ama':'8c902084','mos':'e854c346','the':'bd52d00e','pac':'a2a78718','par':'a3f2bd73','rex':'57721e53','tap':'f4bcbe06','ker':'7d644b50','sty':'3bae4ed5','ken':'7526f97d','bar':'eea58e57','ovi':'fdac31f0','shu':'749ce160','pro':'1437d963','ram':'92fd03e7','acr':'efc2c5b4','our':'659f151d','edm':'dbf3fa7d','ich':'8524112b','gal':'777eef6d','apa':'8f077f3c','mam':'7e27027b','cry':'d46fc2a9','alo':'6808fb96','dim':'8d21b331','pen':'7b3d7412','mon':'6bb318ef','lam':'e8d3e9c4','lio':'c2e7392d','mir':'d83168a4','ela':'e466560e','kam':'27f9b3fa','dch':'cc78576f','cen':'2f8f845a','con':'529a4b30','tro':'31ec11cb','nod':'a0fccacb'}
+UP='/mnt/user-data/uploads/';SHEET={'tri':'f9c87671','ste':'bf203ff9','car':'16f8fd79','vel':'41a4e696','ank':'cc5354f5','dei':'cd3e81b7','dil':'21a8f483','ama':'8c902084','mos':'e854c346','the':'bd52d00e','pac':'a2a78718','par':'a3f2bd73','rex':'57721e53','tap':'f4bcbe06','ker':'7d644b50','sty':'3bae4ed5','ken':'7526f97d','bar':'eea58e57','ovi':'fdac31f0','shu':'749ce160','pro':'1437d963','ram':'92fd03e7','acr':'efc2c5b4','our':'659f151d','edm':'dbf3fa7d','ich':'8524112b','gal':'777eef6d','apa':'8f077f3c','mam':'7e27027b','cry':'d46fc2a9','alo':'6808fb96','dim':'8d21b331','pen':'7b3d7412','mon':'6bb318ef','lam':'e8d3e9c4','lio':'c2e7392d','mir':'d83168a4','ela':'e466560e','kam':'27f9b3fa','dch':'cc78576f','cen':'2f8f845a','con':'529a4b30','tro':'31ec11cb','nod':'a0fccacb','fay':'8dbc3ac2','cha':'b60484a5','tor':'6d8ba577','com':'43c2bbc0','euo':'0664ac36'}
 Q=2 # 絵を2倍にしてから使う
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 A3=lambda v:np.asarray(v,float)
@@ -191,20 +191,23 @@ def ribmask(k,R,grow=1.5):
 def nails(k,name,f,b,w,xc,tex,bone,angs,ln=22,r=12,y=None,lean=.35,flat=.55,rim=.95,kind='dome'): # 足のふちに爪を並べる
     c=(f+b)/2;a=(b-f)/2
     for g in angs: s,o=np.sin(np.radians(g)),np.cos(np.radians(g));rad=norm([s,0,o]);at=k.un(c-a*rim*o,(y or k.GY)-.5,xc+w*rim*s);k.nub(name,at,norm([0,1,0]-lean*rad),ln,r,tex,bone,up=rad,kind=kind,flat=flat,n=4,m=8)
-def disc(k,F,Bk,C,CB,y0,art_x,r0,rim,phis,validF,validB,bone,th=3.,nr=6,na=26,wave=None): # えりかざり: 正面と背面の絵を、中心からの向きと距離で貼る
+def disc(k,F,Bk,C,CB,y0,art_x,r0,rim,phis,validF,validB,bone,th=3.,nr=6,na=26,wave=None,sc=1.,fill=None): # sc:正面の絵から体の大きさへの倍率
+    # えりかざり: 正面と背面の絵を、中心からの向きと距離で貼る
     ph=np.radians(np.linspace(0,phis,na+1));rr=np.linspace(0,1,nr+1);R=np.array([np.interp(np.degrees(p),*A3(rim).T) for p in ph]);g=lambda q:r0+(R-r0)*q
     def tex(c,val,sg):
         W,H=520,150;a=np.linspace(0,ph[-1],W);Rm=np.interp(a,ph,R);r=np.linspace(0,1,H)[:,None];rad=r0+(Rm-r0)*r;x=c[0]+sg*np.sin(a)*rad;y=c[1]-np.cos(a)*rad;mp=lambda I:cv2.remap(I,(x*Q).astype(np.float32),(y*Q).astype(np.float32),cv2.INTER_LINEAR);I=mp(k.A);v=mp(val.astype(np.float32))>.95;o=I.copy()
         for i in range(W):
             idx=np.where(v[:,i])[0]
             if len(idx): j=np.searchsorted(idx,np.arange(H)).clip(0,len(idx)-1);s=idx[j];s=np.where(np.arange(H)>idx[-1],idx[-1],s);o[:,i]=I[s,i]
+        if fill is not None: # 手前の角などでかくれた所は、地の色でうめる
+            last=np.where(v.any(0),H-1-v[::-1].argmax(0),-1);hid=(~v)&(np.arange(H)[:,None]<last[None]);o[hid]=fill
         gc=np.where(v.mean(0)>.3)[0]
         if len(gc):
             for i in np.where(v.mean(0)<=.3)[0]: o[:,i]=o[:,gc[np.abs(gc-i).argmin()]]
         bad=~v;b=np.stack([nd.gaussian_filter(o[...,q],(5,1.2)) for q in range(3)],2);o[bad]=b[bad];return k.addtex(o)
     V=[];U=[];M=nr+1
     for i in range(na+1):
-        for j in range(M): rad=r0+(R[i]-r0)*rr[j];X=np.sin(ph[i])*rad;Yf=C[1]-np.cos(ph[i])*rad;V.append((X,Yf-y0));U.append((ph[i]/ph[-1]*519,rr[j]*149))
+        for j in range(M): rad=r0+(R[i]-r0)*rr[j];X=np.sin(ph[i])*rad*sc;Yf=C[1]-np.cos(ph[i])*rad*sc;V.append((X,Yf-y0));U.append((ph[i]/ph[-1]*519,rr[j]*149))
     V=A3(V);t=np.tile(np.r_[np.ones(nr-1),.75,0.],na+1)*th;T=[(i*M+j,i*M+j+1,(i+1)*M+j) for i in range(na) for j in range(nr)]+[(i*M+j+1,(i+1)*M+j+1,(i+1)*M+j) for i in range(na) for j in range(nr)];ax=art_x(V[:,0],V[:,1])
     for s,tx,n in((-1,tex(C,validF,-1),'frillF'),(1,tex(CB,validB,-1),'frillB')): P=k.un(ax+s*t,V[:,1],V[:,0]);k.add(n,P,T,U,tx,k.bw(len(P),bone),flip='F' if s<0 else 'B')
 def fixflip(k): # えりかざりは、前向き・後ろ向きを直接決める
