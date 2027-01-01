@@ -9,10 +9,10 @@ const ART = { spino: { file: 'spino2', gait: 2, K: .315, lie: .155, sp: 'slash',
   carno: { file: 'car5', gait: 2, J: .42, lie: .15, sp: 'ram', size: 1.2, name: 'カルノ', dn: 'カルノタウルス' },
   veloci: { file: 'vel5', gait: 2, K: .20, lie: .17, sp: 'kick', size: 1.1, name: 'ヴェロキ', tone: [.45, .9, 1.1], dn: 'ヴェロキラプトル', gem: [['chest', .040, .235, .17, .08], ['root', .038, .24, .08, .09], ['root', .03, .225, -.01, .07]] },
   ankylo: { file: 'ank5', gait: 4, J: .34, lie: .02, sp: 'tail', tw: 1.15, size: 1.16, name: 'アンキロ', tone: [5.93, 1.2, .85], gem: [['chest', .085, .255, .21, .09], ['chest', .09, .27, .11, .11], ['root', .08, .25, .01, .09]] },
-  tyranno: { file: 'rex5', gait: 2, K: .21, lie: .15, sp: 'crush', size: 1.3, name: 'ティラノ', dn: 'ティラノ', tone: [6.05, 1.25, 1.1], gem: [['chest', .055, .335, .16, .11], ['root', .06, .335, .07, .13], ['root', .05, .31, -.01, .10]] },
+  tyranno: { file: 'rex5', gait: 2, K: .19, O: .22, lie: .15, sp: 'crush', size: 1.3, name: 'ティラノ', dn: 'ティラノ', tone: [6.05, 1.25, 1.1], gem: [['chest', .055, .335, .16, .11], ['root', .06, .335, .07, .13], ['root', .05, .31, -.01, .10]] },
   dilopho: { file: 'dil5', gait: 2, J: .42, lie: .15, sp: 'crest', size: 1.12, name: 'ディロフォ' },
   pachy: { file: 'pac5', gait: 2, J: .30, lie: .15, sp: 'dome', size: 1.05, name: 'パキケファロ' },
-  deinony: { file: 'dei5', gait: 2, K: .20, lie: .17, sp: 'kick', size: 1.12, name: 'デイノニクス' },
+  deinony: { file: 'dei5', gait: 2, K: .19, O: .20, lie: .17, sp: 'kick', size: 1.12, name: 'デイノニクス' },
   therizino: { file: 'the5', gait: 2, J: .26, lie: .17, sp: 'reap', size: 1.2, name: 'テリジノ', tone: [1.2, .9, 1.05], gem: [['chest', .07, .365, .10, .11], ['root', .07, .375, .02, .13], ['root', .06, .365, -.07, .10]] },
   amarga: { file: 'ama5', gait: 4, J: .28, lie: .08, sp: 'whip', size: 1.25, name: 'アマルガ', tone: [5.2, 1.1, 1.05], gem: [['chest', .085, .235, .08, .10], ['root', .085, .23, .0, .12], ['root', .07, .21, -.08, .09]] },
   parasauro: { file: 'par5', gait: 4, J: .28, lie: .10, sp: 'call', size: 1.18, name: 'パラサウロ', dn: 'パラサウロロフス', tone: [.6, 1.0, 1.05], gem: [['chest', .06, .285, .17, .10], ['root', .065, .30, .09, .12], ['root', .06, .295, .01, .10]] },
@@ -174,7 +174,7 @@ export function pose(k, { t = 0, v = 0, ph = 0, act = null, raw = 0 }) {
     else if (n === 'hurt') { const w = Math.exp(-p*3.2)*sm(0, .10, p); root[2] -= .075*w; root[1] -= .020*w; add('root', -.20*w, .10*w, .07*w); add('chest', -.10*w, .16*w); add('neck', -.18*w, .30*w); add('head', .12*w, .16*w, .14*w); jaw -= .4*w; for (const s of 'LR') add('arm'+s, -.35*w); for (let i = 1; i < 6; i++) add('t'+i, .06*w, -.14*w); }
     else if (n === 'ko') { const w = sm(.05, .30, p), g = sm(.28, .72, p), b = p > .72 ? S((p-.72)/.28*Math.PI)*.012 : 0; root[1] += -.045*w*(1-g)-R.lie*g+b; root[0] -= .13*g; add('root', .06*w, 0, 1.36*g*g); add('neck', .16*w+.10*g, 0, -.10*g); add('head', .10*w, 0, .06*g); jaw = jaw*(1-g)+.45*g; free = g; add('thighL', -.35*g); add('thighR', -.10*g); add('shinL', .5*g); add('shinR', .3*g); add('footL', .3*g); add('footR', .2*g); for (const s of 'LR') { add('arm'+s, .30*g); add('fore'+s, -.3*g); } for (let i = 1; i < 6; i++) { const q = a[I['t'+i]]; if (q) q[1] *= 1-g; add('t'+i, .20*g); } }
     else if (n === 'win') { const e = hump(0, .08, .92, 1, p), u = p*3%1, j = p < .67 ? Math.max(0, S(cl((u-.18)/.64)*Math.PI)) : 0, c = p < .67 ? 1-sm(0, .18, u)+0 : 0; root[1] += .11*j-.022*hump(0, .1, .16, .26, u)*(p < .67 ? 1 : 0); foot.L[1] += .10*j; foot.R[1] += .10*j; add('root', -.10*e); add('chest', -.10*e); add('neck', -.10*e+.10*j); jaw = jaw*(1-e)-.25*e*(p < .9 ? 1 : 0); for (const s of 'LR') { const q = s === 'L' ? 1 : -1; add('arm'+s, (-.65-.25*S(t*15))*e, 0, q*.40*e); add('fore'+s, -.35*e); } for (let i = 1; i < 6; i++) add('t'+i, .04*e, .13*S(t*8-i*.6)*e); } }
-  add('jaw', R.J ? R.J*Math.max(0, 1-jaw) : -R.K*jaw);
+  add('jaw', R.J ? R.J*Math.max(0, 1-jaw) : -R.K*jaw+(R.O || 0)*Math.max(0, 1-jaw));
   // 骨の位置を順に決める
   const W = [], P = B.map(b => b[2]); B.forEach((b, i) => { const r = b[1] < 0 ? P[i].map((x, e) => x+root[e]) : P[i].map((x, e) => x-P[b[1]][e]), m = rot(...a[i], r); W[i] = b[1] < 0 ? m : mul(W[b[1]], m); });
   if (free < 1 && !swim) for (const s of quad ? 'LRlr' : 'LR') { // 足先の位置から、ももとすねの角度を逆算する

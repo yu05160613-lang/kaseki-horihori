@@ -157,7 +157,7 @@ class Dino:
         for i,t in enumerate(k.tex):
             h,w=t.shape[:2];H2,W2=max(2,int(np.ceil(h*f))),max(2,int(np.ceil(w*f)));r=cv2.resize(t,(W2,H2),interpolation=cv2.INTER_AREA if f<1 else cv2.INTER_CUBIC);x,y=pos[i];TEX[y:y+H2,x:x+W2]=r;D[y:y+H2,x:x+W2]=True;sc[i]=((W2-1)/max(w-1,1),(H2-1)/max(h-1,1))
         i=nd.distance_transform_edt(~D,return_distances=False,return_indices=True);TEX=TEX[i[0],i[1]];FO=k.FOw*sc[k.blink][0]/AS
-        vb=[];ib=[];n=0;LR=np.arange(len(k.B))
+        vb=[];ib=[];grp=[];n=0;LR=np.arange(len(k.B))
         for b,i in k.ID.items():
             if b[-1]=='L': LR[i]=k.ID[b[:-1]+'R']
             if b[-1]=='R': LR[i]=k.ID[b[:-1]+'L']
@@ -170,8 +170,13 @@ class Dino:
             nn=norm(nn)[iv];x,y=pos[p['tex']];s=sc[p['tex']];uv=p['uv']*s+[x+.5,y+.5]
             for si,s_ in enumerate(sides):
                 W=p['W'] if s_>0 else p['W'][:,np.argsort(LR)] if False else (p['W'] if s_>0 else p['W'][:,LR]);i4=np.argsort(-W,1)[:,:4];w4=np.take_along_axis(W,i4,1);w4/=w4.sum(1)[:,None];N=len(V);z=np.zeros(N,dtype=[('p','<u2',3),('t','<u2',2),('n','i1',3),('e','u1'),('b','u1',4),('w','u1',4),('_','u2')]);q=slice(si*N,si*N+N);z['p']=np.round((AV[q]+1)/2*65535).clip(0,65535);z['t']=np.round(np.clip(uv/[AS,AH],0,1)*65535);z['n']=np.round(nn[q]*127);z['b']=i4;z['e']=255*p['e'];z['w']=np.round(w4*255);vb.append(z)
-            ib.append(AT+n);n+=len(AV)
-        vb=np.concatenate(vb);ib=np.concatenate(ib).astype('<u2');R=out+'/';open(R+f'models/{k.key}5.dat','wb').write(np.array([n,ib.size],'<u4').tobytes()+vb.tobytes()+ib.tobytes());json.dump(dict(bones=k.B,fo=FO,tris=len(ib),**meta),open(R+f'models/{k.key}5.json','w'),separators=(',',':'));Image.fromarray(TEX.clip(0,255).astype('uint8')).save(R+f'tex/{k.key}5.jpg',quality=90,subsampling=0);print(k.key,'頂点',n,'三角形',len(ib),'密度',round(f,2))
+            p.get('grp') and grp.append((n,n+len(AV),AT+n));ib.append(AT+n);n+=len(AV)
+        vb=np.concatenate(vb);k.weld(vb,grp);ib=np.concatenate(ib).astype('<u2');R=out+'/';open(R+f'models/{k.key}5.dat','wb').write(np.array([n,ib.size],'<u4').tobytes()+vb.tobytes()+ib.tobytes());json.dump(dict(bones=k.B,fo=FO,tris=len(ib),**meta),open(R+f'models/{k.key}5.json','w'),separators=(',',':'));Image.fromarray(TEX.clip(0,255).astype('uint8')).save(R+f'tex/{k.key}5.jpg',quality=90,subsampling=0);print(k.key,'頂点',n,'三角形',len(ib),'密度',round(f,2))
+    def weld(k,vb,grp): # 分けて作った皮のつなぎ目で、面の向きをそろえる
+        if not grp: return
+        I=np.concatenate([np.arange(a,b) for a,b,_ in grp]);T=np.concatenate([t for *_,t in grp]);P=vb['p'].astype(float);_,iv=np.unique(np.round(P/3),axis=0,return_inverse=True);iv=iv.reshape(-1);fn=np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]);nn=np.zeros((iv.max()+1,3))
+        for q in range(3): np.add.at(nn,iv[T[:,q]],fn)
+        vb['n'][I]=np.round(norm(nn)[iv[I]]*127)
     def artout(k,out,views): # 比べるための元の絵。views: 名前→(切り抜く範囲, 中心x, 足もとy)
         o={}
         for n,(b,cx,gy,*sc) in views.items(): c=k.sheet.crop(b);w=Image.new('RGB',c.size,'white');w.paste(c,(0,0),c);w.save(f'{out}/tex/art/{k.key}-{n}.jpg',quality=88);o[n]=[cx-b[0],gy-b[1],round(k.S*(sc[0] if sc else 1),1)]
