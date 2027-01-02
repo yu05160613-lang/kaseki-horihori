@@ -1,3 +1,4 @@
+import { hearts } from './goals.js';
 import { MOVES } from './moves.js';
 // 図鑑データ。恐竜を足すときは LIST に1行加える
 export const TYPES = { F: { n: 'マグマ', c: '#e2552f', win: 'G' }, G: { n: 'コケ', c: '#4c9a4a', win: 'W' }, W: { n: 'シズク', c: '#2f86c9', win: 'F' }, N: { n: 'ホシ', c: '#8a63d2', win: '' } };
@@ -175,7 +176,7 @@ export const trait = sp => { const t = TR[sp.plan]; return { range: t[0], spd: t
 export const supText = s => `${s[0] === 'own' ? '味方前衛' : '相手前衛'}の${s[1] === 'atk' ? '攻撃' : '防御'}${s[2] > 0 ? '+' : ''}${Math.round(s[2]*100)}%`;
 export const ROCK = { normal: ['🪨', 'ふつうの岩'], big: ['⛰️', '大岩(全身)'], flip: ['🔄', '両面岩(全身)'], amber: ['🟠', 'こはく岩'], gem: ['💎', '宝石岩'] };
 export const SHOP = [{ k: 'lens', n: '音波レンズ', t: '音波が遠くまで届く', max: 3, p: 120 }, { k: 'bag', n: '発掘かばん', t: '岩を4つ多く持てる', max: 3, p: 100 }, { k: 'chisel', n: 'するどいタガネ', t: '一打の力が上がる', max: 3, p: 160 }, { k: 'file', n: 'こまかいヤスリ', t: '削る速さが上がる', max: 3, p: 160 }, { k: 'clock', n: '職人の砂時計', t: 'クリーニング時間+8秒', max: 3, p: 140 }];
-export const stat = u => { const s = get(u.id), k = (1+.09*(u.lv-1))*(.9+.2*quality(u)/100)*(.88+.03*nParts(u)); return { hp: Math.round(s.hp*k), atk: s.atk*k, def: s.def*k }; };
+export const stat = u => { const s = get(u.id), k = (1+.09*(u.lv-1))*(.9+.2*quality(u)/100)*(.88+.03*nParts(u))*(1+.02*hearts(u)); return { hp: Math.round(s.hp*k), atk: s.atk*k, def: s.def*k }; };
 export const xpNeed = lv => 18+lv*14;
 export const EVO_LV = 8, MAX_LV = 40;
 

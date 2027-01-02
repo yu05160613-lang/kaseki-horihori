@@ -81,7 +81,7 @@ this.faces = (rock.kind === 'flip' ? [0, 1] : [0]).map(fi => { this.bone = bones
   }
   count() { let c = 0, h = 0; for (let i = 0; i < N*N; i++) if (this.mask[i]) { if (this.d[i] <= .4) c++; h += this.hurt[i]; } this.pc = Math.min(100, c/this.nb*102); this.dmg = h/this.nb*100; $('#cp', this.root).textContent = Math.floor(this.pc); $('#cd', this.root).textContent = Math.round(this.dmg); $('#cb', this.root).style.width = this.pc+'%'; }
   frame(dt) {
-    if (this.dead) return; this.t -= dt; this.scanT -= dt; $('#ctime', this.root).textContent = '⏱ '+Math.max(0, Math.ceil(this.t));
+    if (this.dead) return this.shine(dt); this.t -= dt; this.scanT -= dt; $('#ctime', this.root).textContent = '⏱ '+Math.max(0, Math.ceil(this.t));
     if (this.dirty) {
       const D = this.im.data, d = this.d, B = [[92, 68, 58], [150, 104, 72], [186, 140, 92], [118, 92, 84]];
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y*N+x, h = d[i], n = (d[y > 1 ? i-2*N : i]-h)+(d[x > 1 ? i-2 : i]-h), L = Math.max(.5, Math.min(1.5, 1-n*.22+(this.gr[i]-.5)*.30)), b = this.hard[i] ? [70, 62, 72] : B[Math.min(3, h/1.7|0)], j = i*4; D[j] = b[0]*L; D[j+1] = b[1]*L; D[j+2] = b[2]*L; D[j+3] = h <= 0 ? 0 : Math.min(255, 70+h*420); }
@@ -93,5 +93,9 @@ this.faces = (rock.kind === 'flip' ? [0, 1] : [0]).map(fi => { this.bone = bones
     g.fillStyle = '#b98b60'; this.parts = this.parts.filter(p => { p.l -= dt; p.vy += 1500*dt; p.x += p.vx*dt; p.y += p.vy*dt; g.fillRect(p.x, p.y, p.r, p.r); return p.l > 0; });
     if (this.t <= 0) this.finish();
   }
-  finish() { if (this.dead) return; this.dead = true; this.count(); const f = this.faces[this.fi]; f.pc = this.pc; f.dmg = this.dmg; const q = Math.max(0, Math.round(this.faces.reduce((s, f) => s+f.pc-f.dmg*1.2, 0)/this.faces.length)); this.end({ ok: q >= 50, q: Math.min(100, q) }); }
+  finish() { if (this.dead) return; this.dead = true; this.count(); const f = this.faces[this.fi]; f.pc = this.pc; f.dmg = this.dmg; const q = Math.max(0, Math.round(this.faces.reduce((s, f) => s+f.pc-f.dmg*1.2, 0)/this.faces.length)); this.res = { ok: q >= 50, q: Math.min(100, q) }; this.fin = 0; this.root.querySelectorAll('button').forEach(b => b.disabled = true); if (q >= 50) { sound.ping(); setTimeout(() => sound.found(), 350); } else sound.crack(); }
+  shine(dt) { // できあがり: 残った岩がくずれ落ちて、骨が光る
+    if (this.fin === undefined) return; const t = this.fin += dt, g = this.g, ok = this.res.ok, k = Math.min(1, t/.55); g.globalAlpha = 1; g.fillStyle = '#4d372c'; g.fillRect(0, 0, 600, 600); g.save(); if (ok) { const r = g.createRadialGradient(300, 300, 20, 300, 300, 330); r.addColorStop(0, `rgba(255,214,120,${.75*k})`); r.addColorStop(1, 'rgba(255,190,80,0)'); g.fillStyle = r; g.fillRect(0, 0, 600, 600); } g.shadowColor = ok ? 'rgba(255,240,190,.95)' : 'rgba(0,0,0,.6)'; g.shadowBlur = ok ? 10+26*k : 12; g.drawImage(this.bone, 0, 0); g.restore(); g.drawImage(this.crack, 0, 0);
+    g.globalAlpha = 1-k; g.drawImage(this.rock, 0, 90*k*k, 600, 600); g.globalAlpha = 1; if (ok && t > .3) { const x = -200+(t-.3)*1500; g.save(); g.globalCompositeOperation = 'source-atop'; g.globalCompositeOperation = 'overlay'; g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x+90, 0); g.lineTo(x-90, 600); g.lineTo(x-180, 600); g.fill(); g.restore(); for (let i = 0; i < 7; i++) { const q = (t*1.4+i*.31)%1, a = i*2.4+1, X = 300+Math.cos(a)*(110+i*22), Y = 300+Math.sin(a)*(90+i*24), s = 15*Math.sin(q*3.14); g.fillStyle = '#fff'; g.beginPath(); for (let n = 0; n < 8; n++) { const b = n*.785, l = n%2 ? s*.28 : s; g.lineTo(X+Math.cos(b)*l, Y+Math.sin(b)*l); } g.fill(); } }
+    if (t > 1.15) { this.fin = undefined; this.end(this.res); } }
 }

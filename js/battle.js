@@ -70,6 +70,7 @@ export class Battle {
   pop(s, x, y, c = '') { const e = document.createElement('b'); e.className = 'pop '+c; e.textContent = s; e.style.left = x+'%'; e.style.top = y+'%'; $('#pops', this.root)?.append(e); setTimeout(() => e.remove(), 1000); }
   async tween(ms, f) { const t0 = performance.now(); return new Promise(r => { const s = () => { const p = Math.min(1, (performance.now()-t0)/ms); f(p); p < 1 && !this.over ? requestAnimationFrame(s) : r(); }; s(); }); }
   async attack(c, d, s) {
+    if (s.sig && !c.foe) this.sig = 1;
     const i = +c.foe, big = s.c >= 6, ty = c.sp.type; this.heat[i] -= s.c; this.sel = c; this.tgt = d; this.hud(); this.say(`${c.nm}の「${s.n}」!`);
     if (big) { this.play(c, 'roar', 1.1); sound.roar(voice(c.sp)); this.shot = { k: 'act', c }; this.cutin(c, s); this.fx.lines(ty); await wait(880); if (this.over) return; this.shot = { k: 'hit', d, c }; await wait(120); } else { this.shot = { k: 'near', d, c }; await wait(260); }
     const r = await this.ring(i === 1); if (this.over) return; const T = s.e === 'all' ? this.front(1-i) : [d], dx = d.px-c.px, dz = (d.pz-c.pz)*(1-.75/Math.max(.8, Math.abs(d.pz-c.pz)));
