@@ -1,0 +1,16 @@
+<!-- 勝率を測る: このリポジトリを配信して開き、コンソールで await all(100, 0, .6)(回数・レベル差・タップの正確さ)や await sk(40) -->
+<div id=ui></div><canvas id=gl></canvas><script>
+const ost=setTimeout;window.setTimeout=(f,t,...a)=>{queueMicrotask(()=>f(...a));return 0};window.rel=()=>new Promise(r=>ost(r,0));
+</script><script type=module>
+import * as D from '/js/data.js';import { Battle } from '/js/battle.js';import { sound } from '/js/fx.js';
+const P=Battle.prototype;let tap=.6;P.intro=function(){};P.place=function(k){};P.ring=async d=>{const r=Math.random();return r<tap*.6?1:r<.5+tap*.5?.6:.15};P.tween=async(m,f)=>{f(1)};P.hud=P.say=P.pop=P.popAt=P.cutin=P.burst=P.play=function(){};P.at=()=>[0,0];P.camera=()=>{};
+P.begin=async function(){this.turns=(this.turns||0)+1;if(this.turns>40){this.over=true;return this.end(false)}await this.bleedOut(0);if(this.over)return;this.side[0].forEach(q=>{q.did=false;q.guard=q.back=0});
+ for(let k=0;k<4&&!this.over;k++){let b=null;const plan=this.heat[0];for(const q of this.live(0))if(!q.did)for(const s of q.sk)if(s.c<=this.heat[0]&&s.e!=='heal')for(const t of this.front(1)){let v=s.p*this.rate(q,t)/Math.pow(s.c,.35)*(.85+Math.random()*.3);if(!b||v>b.v)b={v,q,s,t}}if(!b)break;b.q.did=true;await this.attack(b.q,b.t,b.s);if(this.over||await this.check())return}
+ if(!this.over)this.foe()};
+window.run=async(team,foes,o,n,tp)=>{tap=tp;let w=0,T=0;for(let i=0;i<n;i++){const f=typeof foes==='function'?foes():foes,t=team();let B;const win=await new Promise(r=>{B=new Battle({},document.querySelector('#ui'),t,f,{name:'x',...o,boss:o.boss},r);B.over=false;const sp=i=>B.side[i].reduce((s,q)=>s+q.tr.spd,0)/B.side[i].length;sp(0)>=sp(1)?B.begin():B.foe()});w+=win;T+=B.turns||0;if(i%10===0)await rel()}return [Math.round(w/n*100),+(T/n).toFixed(1)]};
+window.D=D;const sh=a=>a.slice().sort(()=>Math.random()-.5);
+window.all=async(n=40,dl=0,tp=.6,H=D.HARD)=>{const out=[];for(const s of D.SITES){const i=s.i,pt=()=>D.ALL(75),mine=(k,l)=>()=>sh(s.pool).slice(0,k).map(id=>({id,lv:l,pt:pt()})),lv=s.lv+dl,row=[s.n,lv];
+ for(const k of [0,1]){const c=Math.min(3,1+k+(i>5?1:i));row.push(await run(mine(Math.min(3,i?3:1+k),lv),()=>sh(s.pool).slice(0,c).map(id=>({id,lv:s.lv+k*2,q:70})),{ease:H[i][k]},n,tp))}
+ if(i<6){const l=s.lv+4,u=(id,lv)=>({id,lv,q:70}),b=()=>{const b=[u(s.pool[0],l-2)];if(i>0)b.unshift(u(s.pool[3],l-1));b.push(u(s.boss,l));return b};row.push(await run(mine(3,lv+2),b,{boss:s.boss,ease:H[i][2]},n,tp))}out.push(JSON.stringify(row))}return out};
+window.sk=async(n=60)=>{const r=[];for(const d of D.DINOS.filter(d=>d.kind==='n')){const [w,t]=await run(()=>[{id:d.id,lv:10,pt:D.ALL(75)},...sh(D.DINOS.filter(e=>e.kind==='n')).slice(0,2).map(e=>({id:e.id,lv:10,pt:D.ALL(75)}))],()=>sh(D.DINOS.filter(e=>e.kind==='n')).slice(0,3).map(e=>({id:e.id,lv:10,q:75})),{},n,.6);r.push([w,d.n,d.rare,D.skills(d)[2].e||'-'])}return r.sort((a,b)=>b[0]-a[0]).map(q=>q.join(' '))};window.ok=1;
+</script>

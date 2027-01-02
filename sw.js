@@ -1,5 +1,5 @@
 // 一度開けばオフラインでも遊べる。画面とプログラムは最新版を優先し、モデルと絵は中身の印(?v=)が同じなら端末の物を使う
-const V = 'kaseki-36', ART = 'kaseki-art', FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icons/icon.png', ...'main gl models data moves goals story scenario scene clean battle fx rig vfx thumbs assets ch1 ch2 ch3 ch4 ch5 ch6 ch7'.split(' ').map(n => `js/${n}.js`)];
+const V = 'kaseki-37', ART = 'kaseki-art', FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icons/icon.png', ...'main gl models data moves goals story scenario scene clean battle fx music rig vfx thumbs assets ch1 ch2 ch3 ch4 ch5 ch6 ch7'.split(' ').map(n => `js/${n}.js`)];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('kaseki-') && x !== V && x !== ART).map(x => caches.delete(x)))).then(() => clients.claim())));
 async function art(req, u) { const c = await caches.open(ART), hit = await c.match(req); if (hit) return hit; const r = await fetch(req); if (r.ok) { const k = r.clone(); try { for (const q of await c.keys(u.pathname, { ignoreSearch: true })) await c.delete(q); await c.put(req, k); } catch { /* 空きがなくても遊べる */ } } return r; }

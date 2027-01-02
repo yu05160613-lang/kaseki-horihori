@@ -1,7 +1,8 @@
 // 効果音とBGM(すべてその場で合成)、振動、セーブ
-let ac, master, on = true, tm;
+import { music } from './music.js';
+let ac, master, on = true;
 export const sound = {
-  start() { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); master = ac.createGain(); master.gain.value = on ? .5 : 0; master.connect(ac.destination); } if (ac.state !== 'running') ac.resume(); },
+  start() { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); master = ac.createGain(); master.gain.value = on ? .5 : 0; master.connect(ac.destination); music.bind(ac, master); } if (ac.state !== 'running') ac.resume(); },
   set(v) { on = v; if (master) master.gain.value = v ? .5 : 0; }, get on() { return on; },
   tone(f, d = .15, type = 'triangle', v = .3, to = f, at = 0) { if (!ac || !on) return; const t = ac.currentTime+at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t+d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t+d); o.connect(g).connect(master); o.start(t); o.stop(t+d); },
   noise(d = .1, f = 900, v = .4) { if (!ac || !on) return; const n = ac.sampleRate*d|0, b = ac.createBuffer(1, n, ac.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random()*2-1)*(1-i/n); const s = ac.createBufferSource(), q = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; q.type = 'lowpass'; q.frequency.value = f; g.gain.value = v; s.connect(q).connect(g).connect(master); s.start(); },
@@ -9,10 +10,7 @@ export const sound = {
   ping() { this.tone(880, .5, 'sine', .25, 440); }, found() { [660, 880, 1175].forEach((f, i) => this.tone(f, .18, 'triangle', .25, f, i*.09)); }, hit(p = 1) { this.noise(.08, 3200, .35); this.noise(.2+.14*p, 500+500*p, .6); this.tone(150, .22+.1*p, 'sawtooth', .25, 45); if (p > 1) this.tone(64, .5, 'sine', .5, 30); }, whoosh(d = .28) { this.noise(d, 1500, .22); this.tone(260, d, 'sine', .08, 700); },
   roar(k = 1) { // k: 声の高さ。小さい恐竜ほど高い
     this.tone(170*k, .7, 'sawtooth', .25, 60*k); this.tone(118*k, .8, 'square', .12, 48*k); this.noise(.6, 420*k, .35); }, win() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, .3, 'triangle', .28, f, i*.13)); }, lose() { [392, 330, 262].forEach((f, i) => this.tone(f, .35, 'triangle', .25, f*.97, i*.2)); },
-  music(mood) { // 五音音階でゆっくり変わる自動演奏
-    clearInterval(tm); if (!mood) return; const sc = { calm: [0, 2, 4, 7, 9], dig: [0, 3, 5, 7, 10], battle: [0, 2, 3, 7, 8], boss: [0, 1, 5, 6, 8] }[mood], base = { calm: 262, dig: 220, battle: 196, boss: 165 }[mood], sp = { calm: 420, dig: 340, battle: 190, boss: 170 }[mood]; let i = 0, n = 2;
-    tm = setInterval(() => { if (!ac || document.hidden) return; const f = k => base*Math.pow(2, (sc[((k%5)+5)%5]+12*Math.floor(k/5))/12); if (i%2 === 0 || Math.random() < .35) { n = Math.max(0, Math.min(9, n+Math.round(Math.random()*4-2))); this.tone(f(n), .3, 'triangle', .07); } if (i%4 === 0) this.tone(f(i%16 < 8 ? -5 : -3), .45, 'sine', .14); if ((mood === 'battle' || mood === 'boss') && i%2) this.noise(.03, 5000, .05); i++; }, sp);
-  },
+  music(mood, land) { music.go(mood, land); },
 };
 const KEY = 'kaseki-horihori-v1';
 export const fresh = () => ({ v: 1, dinos: {}, team: [], seen: {}, amber: 0, gold: 60, bag: [], stock: {}, up: {}, st: {}, qs: [], qd: 0, fest: 0, me: null, site: 0, open: 0, beat: {}, clear: 0, mute: 0, tut: {}, sc: { done: {}, stone: 'none' } });
