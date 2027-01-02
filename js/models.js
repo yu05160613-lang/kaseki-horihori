@@ -193,6 +193,27 @@ export function dinoMesh(sp, R) {
 export function palette(c) { // [腹, 体, 背, 帆1, 帆2, 帆3, 目, 甲, ツノ, 結晶]
   const h = i => hex(c[i]); return new Float32Array([h(0), h(1), h(2), h(3), h(4), h(5), hex('#f6ead0'), hex('#b8404a'), h(6), h(7), h(8), hex('#7a5238'), hex('#5aa04e'), h(9), hex('#a58b74'), hex('#6e5a50')].flat());
 }
+// 足もとの草花・貝がら・氷のかけらなど。[草, 草のこい色, 花1, 花2, 花の中, 小石] の色と、種類ごとの数
+const DECOR = { town: [['#a3cf62', '#4d8a3a', '#ff8fa3', '#fff3d0', '#ffd24a', '#b9b2a4'], { grass: 90, flower: 46, stone: 12 }], 0: [['#d8b85c', '#8a7436', '#f2b04a', '#fff0c8', '#a8562e', '#a8714a'], { grass: 46, flower: 9, stone: 40 }], 1: [['#86ad6a', '#345f42', '#d86a5a', '#f3e3c8', '#f6efe0', '#7d8a78'], { reed: 46, grass: 40, shroom: 22, stone: 12 }], 2: [['#8ecb58', '#2f7034', '#f6d154', '#c99cf0', '#fff6d8', '#8c8a78'], { grass: 110, flower: 36, shroom: 14 }], 3: [['#9fc4b8', '#7fa89f', '#a6dcf2', '#d8f3ff', '#fff', '#b8c9d8'], { shard: 40, stone: 16, grass: 16 }], 4: [['#4a3a3e', '#35292d', '#ff7a2e', '#ffc04a', '#ff5a1f', '#4c3b40'], { stone: 52, coal: 30 }], 5: [['#6f5fc0', '#4a3f88', '#8ff0ff', '#e0a8ff', '#fff', '#5d5290'], { shard: 50, stone: 18 }], 6: [['#eac870', '#9a7432', '#ff7f6a', '#fff0d0', '#e0b040', '#c98f58'], { grass: 30, stone: 34, bone: 12 }], 7: [['#6fb060', '#4f9450', '#ffb3c4', '#fff6e8', '#ff8f6a', '#e3cf9f'], { shell: 34, grass: 26, stone: 14 }], 8: [['#77806a', '#5a6454', '#9fd0ff', '#e0e8ff', '#fff', '#6a6476'], { stone: 50, shard: 16, grass: 20 }], 9: [['#69b47c', '#4b9a68', '#ffd0a8', '#ffffff', '#7fd8e8', '#e6d3a4'], { shell: 40, grass: 30, stone: 10 }] };
+export function decor(key, R, skip) {
+  const [c, L] = DECOR[key], b = new Builder(), r = rnd(900+(key === 'town' ? 50 : key*13)), pal = palette(Array(10).fill('#fff')); c.forEach((q, i) => pal.set(hex(q), (i+10)*3));
+  const blob = (c, q, k) => { const G = []; for (let i = 0; i <= 3; i++) { const a = i/3*1.9; G.push(Array.from({ length: 7 }, (_, j) => { const e = (j%6)/6*6.283; return [c[0]+Math.sin(a)*Math.cos(e)*q[0], c[1]+Math.cos(a)*q[1], c[2]+Math.sin(a)*Math.sin(e)*q[2]]; })); } b.grid(G, k); }; // 下半分のない、あらい球
+  const leaf = (x, z, a, w, h, l, k, t) => { const X = Math.cos(a), Z = Math.sin(a), n = [0, 1, 0, k], A = [x-Z*w, 0, z+X*w, ...n, t*.75], B = [x+Z*w, 0, z-X*w, ...n, t*.75], C = [x+X*l, h, z+Z*l, ...n, t*1.15]; b.tri(A, B, C); b.tri(B, A, C); };
+  const petal = (x, y, z, s, k) => { for (let i = 0; i < 5; i++) { const a = i*1.2566, p = e => [x+Math.cos(a+e)*s, y+.015, z+Math.sin(a+e)*s, 0, 1, 0, k, .6], o = [x, y, z, 0, 1, 0, k, .45]; b.tri(o, p(.5), p(-.5)); } blob([x, y+.01, z], [s*.34, s*.24, s*.34], 14); };
+  const MK = {
+    grass: (x, z, s) => { const n = 4+(r()*3|0); for (let i = 0; i < n; i++) leaf(x+(r()-.5)*.16, z+(r()-.5)*.12, r()*6.28, .030*s, (.17+r()*.17)*s, (.04+r()*.09)*s, r() < .5 ? 10 : 11, .6); },
+    reed: (x, z, s) => { for (let i = 0; i < 5; i++) leaf(x+(r()-.5)*.2, z+(r()-.5)*.16, r()*6.28, .020*s, (.34+r()*.28)*s, (.02+r()*.06)*s, r() < .5 ? 10 : 11, .6); },
+    flower: (x, z, s) => { for (let i = 0; i < 1+(r()*3|0); i++) { const X = x+(r()-.5)*.34, Z = z+(r()-.5)*.28, h = (.12+r()*.09)*s; leaf(X, Z, r()*6.28, .012, h, .005, 11, .6); petal(X, h, Z, .078*s, r() < .5 ? 12 : 13); } },
+    shroom: (x, z, s) => { for (let i = 0; i < 2; i++) { const X = x+i*.10, Z = z+i*.05, h = (.10+r()*.06)*s; b.tube([[X, 0, Z, .022*s], [X, h, Z, .018*s]], 13, 6, 1); blob([X, h, Z], [.085*s, .06*s, .085*s], 12); } },
+    stone: (x, z, s) => blob([x, .02*s, z], [(.05+r()*.06)*s, (.03+r()*.04)*s, (.05+r()*.05)*s], 15),
+    shard: (x, z, s) => { for (let i = 0; i < 3; i++) { const a = r()*6.28; b.cone([x, 0, z], [x+Math.cos(a)*.08*s, (.12+r()*.16)*s, z+Math.sin(a)*.08*s], .032*s, r() < .5 ? 12 : 13, 5); } }, coal: (x, z, s) => { blob([x, .02, z], [.07*s, .05*s, .06*s], 11); blob([x+.02, .045*s, z+.03], [.035*s, .03*s, .035*s], r() < .5 ? 12 : 14); },
+    bone: (x, z, s) => { const a = r()*6.28, X = Math.cos(a)*.11*s, Z = Math.sin(a)*.11*s; b.tube([[x-X, .03, z-Z, .016*s], [x+X, .03, z+Z, .016*s]], 13, 6, 1); for (const e of [-1, 1]) blob([x+X*e, .03, z+Z*e], [.032*s, .026*s, .032*s], 13); },
+    shell: (x, z, s) => { const a = r()*6.28, k = r() < .5 ? 12 : 13; for (let i = -2; i < 3; i++) { const e = a+i*.3; blob([x+Math.cos(e)*.05*s, .018, z+Math.sin(e)*.05*s], [.022*s, .018*s, .022*s], i%2 ? 14 : k); } },
+  };
+  const DN = { grass: 9, reed: 6, flower: 6, shroom: 2, stone: 2.2, shell: 2.4, shard: 2, coal: 2, bone: 1.6 };
+  for (const [k, n] of Object.entries(L)) for (let i = 0, N = Math.round(n*DN[k]), cx = 0, cz = 0; i < N; i++) { const gr = { grass: 9, reed: 8, flower: 6, shroom: 3 }[k] || 1; if (i%gr === 0) { const a = r()*6.283, d = 1+Math.sqrt(r())*(R+3); cx = Math.cos(a)*d; cz = Math.sin(a)*d; } const w = gr > 1 ? 1.15 : 0, x = cx+(r()-.5)*2*w, z = cz+(r()-.5)*2*w; if (!skip(x, z)) MK[k](x, z, .9+r()*.5); } // 何本かずつ、かたまって生える
+  return { mesh: b.done(), pal };
+}
 export function ground(R) { const b = new Builder(), n = [0, 1, 0, 1, .5], s = R; b.tri([-s, 0, -s, ...n], [-s, 0, s, ...n], [s, 0, -s, ...n]); b.tri([s, 0, -s, ...n], [-s, 0, s, ...n], [s, 0, s, ...n]); return b.done(); }
 export function scenery(kind, seed, R, gaps = [], keep = []) { // 木や岩をまとめて1つに
   const b = new Builder(), r = rnd(seed), solid = [];
