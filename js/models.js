@@ -1,4 +1,5 @@
 // 恐竜の3Dモデル。スピノは作者のGLB、ほかは体型データからその場で組み立てる
+import { HASH } from './assets.js';
 import { hex } from './gl.js';
 // 部位: 0=体 3=帆・えり 6=歯・爪 7=口の中 8=目 9=甲・板 10=ツノ 11=幹 12=葉 13=結晶 14=岩 15=岩(暗)
 class Builder {
@@ -168,11 +169,11 @@ export function dinoMesh(sp, R) {
   if (cache.has(sp.id)) { const m = cache.get(sp.id); cache.delete(sp.id); cache.set(sp.id, m); return m; }
   const b = new Builder(); let mesh;
   const rk = sp.raw || (sp.plan === 'spino' ? 'spino' : '');
-  if (rk) {
+  if (rk && raws[rk]) {
     const m = RAWS[rk], base = raws[rk]; if (sp.stage) m.evo(b); b.eye(...m.eye);
     const d = new Float32Array(base.length+b.v.length); d.set(base); d.set(b.v, base.length); mesh = { data: d, n: d.length/8, hip: m.hip, quad: m.quad };
   } else {
-    const o = { ...BASE[sp.plan], ...sp.o }, info = PLANS[sp.plan](b, o);
+    const pl = PLANS[sp.plan] ? sp.plan : 'ther', o = { ...BASE[pl], ...sp.o }, info = PLANS[pl](b, o);
     if (o.sail && sp.plan === 'ther') sail(b, [[-.24, o.hip+.02], [-.06, o.hip+.10*o.fat], [.14, o.hip+.12*o.fat]], .22*o.sail);
     if (o.headhorn) { const { y, z } = info.h; b.both(s => b.cone([s*.035, y+.05, z], [s*(.05+.05*o.headhorn), y+.06+.08*o.headhorn, z+.01+.03*o.headhorn], .017, 6, 8)); }
     if (o.nosehorn) b.cone([0, info.h.y+.03, info.h.z+.10], [0, info.h.y+.05+.07*o.nosehorn, info.h.z+.13], .015, 6, 8);
@@ -276,7 +277,7 @@ export function person(key, o) {
 // 主人公: 作者のモデルに、作者の設定画をそのまま貼る。服の色は上着と靴のオレンジだけを変える
 let heroM = null, heroImg = null, mimiM = null, mimiT = null; const heroT = {};
 async function artModel(name, o) { // 絵を貼ったモデル: 位置・絵の座標・向き
-  const [r, img] = await Promise.all([fetch(`models/${name}.dat`), new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ng(new Error('人物の絵を読み込めませんでした')); i.src = `tex/${name}.jpg`; })]); if (!r.ok) throw new Error('人物のモデルを読み込めませんでした');
+  const U = q => q+(HASH[q] ? '?v='+HASH[q] : ''), [r, img] = await Promise.all([fetch(U(`models/${name}.dat`)), new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ng(new Error('人物の絵を読み込めませんでした')); i.src = U(`tex/${name}.jpg`); })]); if (!r.ok) throw new Error('人物のモデルを読み込めませんでした');
   const dv = new DataView(await r.arrayBuffer()), n = dv.byteLength/16, d = new Float32Array(n*8);
   for (let i = 0; i < n; i++) { const o = i*16; for (let e = 0; e < 3; e++) { d[i*8+e] = dv.getUint16(o+e*2, true)/65535*2-1; d[i*8+3+e] = dv.getInt8(o+10+e)/127; } d[i*8+6] = dv.getUint16(o+6, true)/65535*.99999 + dv.getUint8(o+13); // 小数部=絵の座標、整数部=部品番号
     d[i*8+7] = dv.getUint16(o+8, true)/65535; }

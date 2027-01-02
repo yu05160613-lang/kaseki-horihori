@@ -1,0 +1,6 @@
+<!-- 五面図のない恐竜を横から描いて、小さな絵のもとにする(tools/release/fallback.py が開く) -->
+<canvas id=cv style="width:600px;height:420px"></canvas><script type=module>
+import { Renderer, M, hex } from '/js/gl.js'; import { dinoMesh, palette } from '/js/models.js'; import { artOf } from '/js/rig.js'; import * as D from '/js/data.js';
+const cv=document.querySelector('#cv'),R=new Renderer(cv);R.resize=()=>{cv.width=1200;cv.height=840};window.L=[...D.DINOS,...Object.values(D.EXTRA)].filter(s=>!artOf(s)).map(s=>s.id);
+window.cap=(id)=>{const s=D.get(id),me=dinoMesh(s,R),d=20;R.draw([{mesh:me,pal:palette(s.c),mark:s.mark,time:1,m:M.trs(0,0,0,-Math.PI/2,1),outline:.006,shadow:false}],{eye:[0,.5,d],at:[0,.5,0],fov:.13},{fog:hex('#ffffff'),range:[900,999]});return cv.toDataURL('image/png')};window.ok=1
+</script>

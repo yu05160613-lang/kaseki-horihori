@@ -1,6 +1,6 @@
 // 骨のある恐竜: 作者の絵を焼き込んだモデル(models/◯◯2.dat, tex/◯◯2.jpg)を、骨で動かす
 // 恐竜を増やすとき: tools/dino で models と tex を作り、ART に1行足す
-import { rigGems, palette } from './models.js';
+import { HASH } from './assets.js'; import { rigGems, palette } from './models.js';
 // size 体の大きさ / gem 進化後の結晶 / tone 進化後の色(色相,あざやかさ,明るさ。あざやかさが2より大きいと、くすんだ青い体だけを染める)
 // gait 足の数(0は足で歩かない: 泳ぐ、fly なら飛ぶ) / J 口を閉じた絵のとき、あごの開く角度 / K 口を開けた絵のとき、閉じる角度 / lie 倒れた時に下がる高さ / sp 固有技
 const ART = { spino: { file: 'spino2', gait: 2, K: .315, lie: .155, sp: 'slash', name: 'スピノ', gem: [['root', .07, .355, -.08, .11], ['root', .06, .345, -.17, .09], ['chest', .075, .36, .05, .12], ['chest', .09, .315, .11, .08]], horn: 1 },
@@ -55,14 +55,20 @@ const ART = { spino: { file: 'spino2', gait: 2, K: .315, lie: .155, sp: 'slash',
   euoplo: { file: 'euo5', gait: 4, J: .24, lie: .02, sp: 'quake', size: 1.2, name: 'エウオプロ' } }, rigs = {}, pals = {};
 export const DINO_ART = ART;
 const key = sp => sp.art || sp.raw || (sp.plan === 'spino' ? 'spino' : '');
-export const artOf = sp => sp && key(sp) in ART ? key(sp) : null;
+export const artOf = sp => { const k = sp && key(sp); if (!k || !(k in ART)) return null; if (failed[k] && !rigs[k]) { if (performance.now()-failed[k] > 15000) needOne(k); return null; } return k; };
 export const sizeOf = sp => (rigs[artOf(sp)]?.size || 1)*(sp.stage ? 1.12 : 1); // 図かんで画面に収めるため
-export async function loadRigs() {
-  await Promise.all(Object.entries(ART).map(async ([k, o]) => {
-    const [a, j, img] = await Promise.all([fetch(`models/${o.file}.dat`).then(r => { if (!r.ok) throw new Error('恐竜のモデルを読み込めませんでした'); return r.arrayBuffer(); }), fetch(`models/${o.file}.json`).then(r => r.json()), new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ng(new Error('恐竜の絵を読み込めませんでした')); i.src = `tex/${o.file}.jpg`; })]);
-    const [n, m] = new Uint32Array(a, 0, 2), ID = {}; j.bones.forEach((b, i) => ID[b[0]] = i); rigs[k] = { ...o, vb: new Uint8Array(a, 8, n*24), ib: new Uint16Array(a.slice(8+n*24)), n: m, bones: j.bones, ID, fo: j.fo, art: j.art, tex: { img } };
-  }));
+// 必要になった恐竜だけ読み込む。読めなかった恐竜は、前のかんたんなモデルで代わりに出す
+const loading = {}, failed = {};
+async function loadOne(k) {
+  const o = ART[k], U = q => q+(HASH[q] ? '?v='+HASH[q] : ''), img = new Image(), pic = new Promise((ok, ng) => { img.onload = ok; img.onerror = () => ng(new Error('恐竜の絵を読み込めませんでした')); }); img.src = U(`tex/${o.file}.jpg`);
+  const [a, j] = await Promise.all([fetch(U(`models/${o.file}.dat`)).then(r => { if (!r.ok) throw new Error('恐竜のモデルを読み込めませんでした'); return r.arrayBuffer(); }), fetch(U(`models/${o.file}.json`)).then(r => r.json()), pic]);
+  const [n, m] = new Uint32Array(a, 0, 2), ID = {}; j.bones.forEach((b, i) => ID[b[0]] = i); rigs[k] = { ...o, vb: new Uint8Array(a, 8, n*24), ib: new Uint16Array(a.slice(8+n*24)), n: m, bones: j.bones, ID, fo: j.fo, art: j.art, tex: { img } };
 }
+const needOne = k => rigs[k] ? Promise.resolve() : loading[k] ||= loadOne(k).then(() => { delete failed[k]; }, e => { failed[k] = performance.now(); console.warn(e.message, k); }).finally(() => { delete loading[k]; });
+export const need = sps => Promise.all(sps.map(sp => sp && key(sp)).filter(k => k in ART).map(needOne)); // 読み終わる(または、あきらめる)まで待つ
+export const ready = sp => { const k = artOf(sp); return !k || !!rigs[k]; };
+export const loadRigs = (L = Object.keys(ART)) => Promise.all(L.map(needOne));
+export const artFiles = () => Object.values(ART).flatMap(o => [`models/${o.file}.dat`, `models/${o.file}.json`, `tex/${o.file}.jpg`]).map(q => q+(HASH[q] ? '?v='+HASH[q] : ''));
 // 3x4の行列(列ごと): 回転9つ+位置3つ
 const mul = (a, b) => { const o = new Array(12); for (let c = 0; c < 4; c++) for (let r = 0; r < 3; r++) o[c*3+r] = a[r]*b[c*3]+a[3+r]*b[c*3+1]+a[6+r]*b[c*3+2]+(c === 3 ? a[9+r] : 0); return o; };
 const rot = (x, y, z, p) => { const a = Math.cos(x), b = Math.sin(x), c = Math.cos(y), d = Math.sin(y), e = Math.cos(z), f = Math.sin(z); return [e*c+f*b*d, f*a, -e*d+f*b*c, -f*c+e*b*d, e*a, f*d+e*b*c, a*d, -b, a*c, ...p]; }; // 横ゆれ(z)→上下(x)→左右(y)

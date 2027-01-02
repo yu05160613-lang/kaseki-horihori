@@ -1,3 +1,4 @@
+import { MOVES } from './moves.js';
 // 図鑑データ。恐竜を足すときは LIST に1行加える
 export const TYPES = { F: { n: 'マグマ', c: '#e2552f', win: 'G' }, G: { n: 'コケ', c: '#4c9a4a', win: 'W' }, W: { n: 'シズク', c: '#2f86c9', win: 'F' }, N: { n: 'ホシ', c: '#8a63d2', win: '' } };
 export const adv = (a, d) => TYPES[a].win === d ? 1.4 : TYPES[d].win === a ? .7 : a === 'N' && d !== 'N' ? 1.1 : 1;
@@ -152,11 +153,13 @@ const SK = {
   wing: [['ついばむ',2,17],['風きりばね',4,30,'push'],['急降下ダイブ',6,52]], swim: [['ひれアタック',2,16],['うずしおブレス',4,28,'push'],['深海バイト',7,59]],
   spino: [['ながアゴ',2,17],['帆のかまえ',3,14,'guard'],['地層スプラッシュ',7,62]],
 };
-export const FX = { heal: '回復', guard: '次のダメージ半減', down: '相手の防御ダウン', cool: '相手の熱−2', all: '前衛すべてに', push: '後ろへ押しだす', back: '次の攻撃をはね返す', drain: '吸収' };
+export const FX = { heal: '回復', guard: '次のダメージ半減', down: '相手の防御ダウン', cool: '相手の熱−2', all: '前衛すべてに', push: '後ろへ押しだす', back: '次の攻撃をはね返す', drain: '吸収', bleed: 'きず(2回)', rage: '自分の攻撃アップ', pierce: '守りをつらぬく' };
+// 効果のおまけが強いほど、威力はひかえめにする
+const POW = { all: .76, drain: .86, heal: .78, guard: .9, cool: .92, bleed: .9, rage: .92, pierce: .93, push: .95, down: .95 };
 export function skills(sp) {
   if (sp.sk) return sp.sk.map(([n, c, p, e]) => ({ n, c, p, e }));
-  const s = SK[sp.plan].map(([n, c, p, e]) => ({ n, c, p, e })); if (sp.raw === 'stego') s[1] = { n: 'せいたがえし', c: 3, p: 13, e: 'back' };
-  if (sp.kind === 'e') s[2] = { n: '真・'+s[2].n, c: 7, p: 72, e: s[2].e }; if (sp.kind === 'p') s[1] = { n: 'まぼろしの光', c: 4, p: 28, e: 'drain' };
+  const s = SK[sp.plan].map(([n, c, p, e]) => ({ n, c, p, e })); const mv = sp.kind === 'n' || sp.kind === 'e' ? MOVES[sp.kind === 'e' ? get(sp.from).n : sp.n] : null; if (mv) { const b = SK[sp.plan][2], k = s[2]; k.n = mv[0]; k.e = mv[1]; k.hits = mv[3] || 1; k.t = mv[2]; k.p = Math.round((b[3] === 'push' ? 60 : b[2])*(POW[mv[1]] || 1)); k.sig = 1; } if (sp.raw === 'stego') s[1] = { n: 'せいたがえし', c: 3, p: 13, e: 'back' };
+  if (sp.kind === 'e') s[2] = { ...s[2], n: '真・'+s[2].n, c: 7, p: Math.round(s[2].p*1.22) }; if (sp.kind === 'p') s[1] = { n: 'まぼろしの光', c: 4, p: 28, e: 'drain' };
   if (sp.kind === 'b') s[2] = { n: '主のいかり', c: 7, p: 50, e: 'all' }; if (sp.kind === 'l') { s[1] = { n: '星をのむ', c: 4, p: 30, e: 'drain' }; s[2] = { n: '創世のひかり', c: 8, p: 60, e: 'all' }; }
   return s;
 }
